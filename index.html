@@ -35,7 +35,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .sb svg{height:12px;fill:currentColor}
 .cap{font-size:13px;color:var(--sub);margin:0;text-align:center;max-width:390px}
 main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 16px 130px;scrollbar-width:none}
-.stage{padding:0;display:block}.dev{width:100%;max-width:640px;margin:0 auto;height:100%;border-radius:0;padding:0;background:none}.scr{border-radius:0}.sb,.cap{display:none}main{padding-top:env(safe-area-inset-top,0px)}
+.stage{padding:0;display:block}.dev{width:100%;max-width:640px;margin:0 auto;height:100%;border-radius:0;padding:0;background:none}.scr{border-radius:0}.sb,.cap{display:none}.scr{padding-top:env(safe-area-inset-top,0px)}
 body{background:var(--bg)}
 .nb{display:flex;align-items:center;justify-content:space-between;min-height:48px;gap:8px}
 .bk{color:var(--acc);display:flex;align-items:center;font-size:17px;min-height:44px;margin-left:-6px}
@@ -137,7 +137,8 @@ h2 button{font-size:15px;font-weight:400;color:var(--acc)}
 .mhead{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 0}
 .mhead b{font-size:17px;font-weight:700}.mhead button{color:var(--acc);width:36px;height:36px;display:grid;place-items:center}
 .dh{font-size:13px;font-weight:600;color:var(--sub);padding:10px 14px 2px;text-transform:capitalize}
-.ptr{position:absolute;left:0;right:0;top:0;display:grid;place-items:center;height:0;overflow:hidden;color:var(--sub);font-size:13px;z-index:4;transition:height .2s}
+.ptr{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;height:0;overflow:hidden;color:var(--sub);font-size:13px;transition:height .2s}
+.rt[data-item]{cursor:pointer}
 .ptr svg{width:22px;height:22px;transition:transform .2s}
 .upd{position:absolute;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:13;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:16px;background:var(--ink);color:var(--bg);font-size:15px;box-shadow:0 12px 30px -12px rgba(0,0,0,.5)}
 .upd b{flex:1;font-weight:600}.upd button{background:var(--acc);color:#fff;border-radius:10px;padding:0 14px;min-height:36px;font-weight:600}
@@ -241,12 +242,12 @@ textarea.in{resize:vertical;line-height:1.45}
 <div class="stage">
 <div class="dev" id="dev"><div class="scr">
 <div class="sb"><span id="clk">9:41</span><svg viewBox="0 0 64 12"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/><rect x="38" y="0.5" width="22" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".5"/><rect x="40" y="2.5" width="16" height="7" rx="1.5"/><rect x="61" y="4" width="1.6" height="4" rx=".8" opacity=".5"/></svg></div>
+<div class="ptr" id="ptr"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg><span>Desliza para actualizar</span></div>
 <main id="view"><h1>Hoy</h1></main>
 <nav class="tabs" id="tabs"></nav>
 <button class="fab mic" id="fab" aria-label="Mantén presionado para dictar"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
 <div class="sbg" id="sbg" data-close></div>
 <section class="sheet" id="sheet" aria-modal="true" role="dialog"></section>
-<div class="ptr" id="ptr"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
 <div class="upd" id="upd" hidden><b>Hay una actualización de Rumbo</b><button id="updgo">Actualizar</button></div>
 <div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Deshacer</button></div>
 <div class="push" id="push"></div>
@@ -319,9 +320,9 @@ let V='hoy',sel=day(0),flt='all',casaSeg='compras',lastV='',sheetFn=null,qa={};
 const empty=s=>`<div class="row"><div class="rt"><small>${s}</small></div></div>`;
 const head=(title,o={})=>{const na=S.alerts.filter(a=>a.on).length;return `<div class="nb">${o.back?`<button class="bk" data-go="mas">${ic('back')}Más</button>`:`<span class="kick">${o.kick||''}</span>`}<div class="acts">${o.bell?`<button class="cb" data-go="alertas" aria-label="Alertas">${ic('bell')}${na?`<span class="n">${na}</span>`:''}</button>`:''}${o.plus?`<button class="cb" data-add="${o.plus}"${o.a?` data-a="${o.a}"`:''} aria-label="Añadir">${ic('plus')}</button>`:''}</div></div>${o.back&&o.kick?`<div class="kick">${o.kick}</div>`:''}<h1>${title}</h1>`};
 const pj=id=>S.projects.find(p=>p.id===id);
-const taskRow=(t,showDate)=>{const a=ar(t.a),p=t.p&&pj(t.p);const late=!t.done&&diff(t.d)<0;const bits=[a.n];if(p)bits.push(esc(p.n));if(showDate&&!late)bits.push(fd(t.d)+(t.h?' '+t.h:''));return `<div class="row${t.done?' done':''}"><button class="ck" style="--c:${a.c}" data-tg="${t.id}" aria-label="Completar">${ic('check')}</button><div class="rt"><b>${esc(t.t)}</b><small>${late?`<span class="late">Atrasada · ${fd(t.d).toLowerCase()}</span> · `:''}${bits.join(' · ')}</small></div></div>`};
-const timedRow=t=>{const a=ar(t.a);return `<div class="row${t.done?' done':''}"><span class="hh">${t.h}</span><button class="ck" style="--c:${a.c}" data-tg="${t.id}" aria-label="Completar">${ic('check')}</button><div class="rt"><b>${esc(t.t)}</b><small>${a.n}${t.p&&pj(t.p)?' · '+esc(pj(t.p).n):''}</small></div></div>`};
-const alertRow=a=>`<div class="row"><span class="hh">${a.h}</span><span class="sq" style="--c:${ar(a.a).c}">${ic('bell')}</span><div class="rt"><b>${esc(a.t)}</b><small>Aviso${a.rep?' · '+when(a).split(' · ')[0].toLowerCase():''}</small></div></div>`;
+const taskRow=(t,showDate)=>{const a=ar(t.a),p=t.p&&pj(t.p);const late=!t.done&&diff(t.d)<0;const bits=[a.n];if(p)bits.push(esc(p.n));if(showDate&&!late)bits.push(fd(t.d)+(t.h?' '+t.h:''));return `<div class="row${t.done?' done':''}"><button class="ck" style="--c:${a.c}" data-tg="${t.id}" aria-label="Completar">${ic('check')}</button><div class="rt" data-item="task:${t.id}"><b>${esc(t.t)}</b><small>${late?`<span class="late">Atrasada · ${fd(t.d).toLowerCase()}</span> · `:''}${bits.join(' · ')}</small></div></div>`};
+const timedRow=t=>{const a=ar(t.a);return `<div class="row${t.done?' done':''}"><span class="hh">${t.h}</span><button class="ck" style="--c:${a.c}" data-tg="${t.id}" aria-label="Completar">${ic('check')}</button><div class="rt" data-item="task:${t.id}"><b>${esc(t.t)}</b><small>${a.n}${t.p&&pj(t.p)?' · '+esc(pj(t.p).n):''}</small></div></div>`};
+const alertRow=a=>`<div class="row"><span class="hh">${a.h}</span><span class="sq" style="--c:${ar(a.a).c}">${ic('bell')}</span><div class="rt" data-item="alert:${a.id}"><b>${esc(a.t)}</b><small>Aviso${a.rep?' · '+when(a).split(' · ')[0].toLowerCase():''}</small></div></div>`;
 const wdOf=a=>a.dw!==undefined&&a.dw!==''?+a.dw:pd(a.d||day(0)).getDay();
 const dmOf=a=>+a.dm||pd(a.d||day(0)).getDate();
 const repOn=(a,s)=>{if(!a.on)return false;const d=pd(s),w=d.getDay();switch(a.rep){case'diario':return true;case'laborables':return w>=1&&w<=5;case'domingo':return w===0;case'semanal':return w===wdOf(a);case'mensual':return d.getDate()===dmOf(a);default:return a.d===s}};
@@ -349,7 +350,7 @@ return head('Hoy',{kick:`${DIAS[d.getDay()]}, ${d.getDate()} de ${MES[d.getMonth
 <h2>Pendientes</h2><div class="card">${loose.map(t=>taskRow(t,true)).join('')||empty('Todo al día')}</div>
 <h2>Proyectos activos <button data-go="proyectos">Ver todos</button></h2><div class="hs">${act.map(projCard).join('')}</div>
 <h2>Próximamente <button data-go="agenda">Agenda</button></h2>${upList(upcoming(),6)}
-<h2>Bandeja <button data-go="bandeja">Ordenar</button></h2><div class="card">${S.inbox.slice(0,3).map(x=>`<button class="row" data-go="bandeja"><span class="sq" style="--c:${ar(x.a).c}">${ic(x.k==='idea'?'spark':ar(x.a).i)}</span><div class="rt"><b>${esc(x.t)}</b><small>${x.k==='idea'?'Idea':'Suelto'} · ${inDays(x.d)}</small></div></button>`).join('')||empty('Nada suelto')}</div>`};
+<h2>Bandeja <button data-go="bandeja">Ordenar</button></h2><div class="card">${S.inbox.slice(0,3).map(x=>`<button class="row" data-go="bandeja"><span class="sq" style="--c:${ar(x.a).c}">${ic(x.k==='idea'?'spark':ar(x.a).i)}</span><div class="rt" data-item="inbox:${x.id}"><b>${esc(x.t)}</b><small>${x.k==='idea'?'Idea':'Suelto'} · ${inDays(x.d)}</small></div></button>`).join('')||empty('Nada suelto')}</div>`};
 
 const vProy=()=>{const ks=['all',...new Set(S.projects.map(p=>p.a))];const ps=S.projects.filter(p=>flt==='all'||p.a===flt);
 return head('Proyectos',{plus:'proyecto'})+`<div class="chips">${ks.map(k=>`<button class="chip${flt===k?' on':''}" data-flt="${k}">${k==='all'?'Todos':ar(k).n}</button>`).join('')}</div><div class="pl">${ps.map(projCard).join('')||'<div class="card">'+empty('Sin proyectos en esta área')+'</div>'}</div>`};
@@ -373,7 +374,7 @@ return head('Agenda',{plus:'tarea'})+`<div class="seg"><button data-agmode="sema
 <div class="kick" style="margin:0 2px 8px">${fdl(sel)}</div><div class="card tl">${timed.map(x=>x.x).join('')||empty('Nada con hora este día')}</div>${all.length?`<h2>Sin hora</h2><div class="card">${all.map(t=>taskRow(t)).join('')}</div>`:''}<h2>Próximo</h2>${upList(upcoming(),60)}`};
 
 const vInb=()=>head('Bandeja',{kick:'Lo suelto, para que no se pierda'})+`<form class="add" id="finb"><input class="in" id="inbx" placeholder="Anota algo suelto o una idea" autocomplete="off" aria-label="Nuevo suelto"><button class="cb" aria-label="Añadir">${ic('plus')}</button></form>
-<div class="card">${S.inbox.map(x=>{const a=ar(x.a);return `<div class="row" style="align-items:flex-start"><span class="sq" style="--c:${a.c}">${ic(x.k==='idea'?'spark':a.i)}</span><div class="rt"><b>${esc(x.t)}</b><small>${x.k==='idea'?'Idea':'Suelto'} · ${a.n} · ${inDays(x.d)}</small><div class="mini"><button data-inb="${x.id}" data-act="hoy">Hacer hoy</button><button data-inb="${x.id}" data-act="agendar">Agendar</button><button data-inb="${x.id}" data-act="nota">A notas</button><button data-inb="${x.id}" data-act="arch">Listo</button></div></div></div>`}).join('')||empty('Bandeja vacía. Todo en su sitio.')}</div>
+<div class="card">${S.inbox.map(x=>{const a=ar(x.a);return `<div class="row" style="align-items:flex-start"><span class="sq" style="--c:${a.c}">${ic(x.k==='idea'?'spark':a.i)}</span><div class="rt" data-item="inbox:${x.id}"><b>${esc(x.t)}</b><small>${x.k==='idea'?'Idea':'Suelto'} · ${a.n} · ${inDays(x.d)}</small><div class="mini"><button data-inb="${x.id}" data-act="hoy">Hacer hoy</button><button data-inb="${x.id}" data-act="agendar">Agendar</button><button data-inb="${x.id}" data-act="nota">A notas</button><button data-inb="${x.id}" data-act="arch">Listo</button></div></div></div>`}).join('')||empty('Bandeja vacía. Todo en su sitio.')}</div>
 <p class="meta" style="margin:12px 4px">Lo que le cuentes a Claude sin fecha cae aquí. Cuando tengas un rato: hazlo hoy, agéndalo, pásalo a notas o márcalo como listo.</p>`;
 
 const SUG=[{k:'equipo',n:'Equipo de foto y video',i:'camera',c:'#5e5ce6',s:'Inventario de cámaras, lentes, baterías y tarjetas, con valor, seguro y a quién se lo prestaste.',ex:[['Cámara principal','en uso'],['Lente zoom 24-70','en uso'],['Dron','revisar hélices'],['Micrófono inalámbrico','prestado a Carlos']]},{k:'clientes',n:'Clientes y cobros',i:'people',c:'#30b0c7',s:'Quién te debe, cotizaciones enviadas y cuándo hacer seguimiento.',ex:[['Familia Andrade','debe $200'],['Hostería','cotización enviada'],['Carniceros','video en curso']]},{k:'revision',n:'Revisión semanal',i:'review',c:'#0a84ff',s:'Cada domingo, 10 minutos: qué avanzó, qué quedó suelto y qué viene. Claude te prepara el resumen.',ex:[['Tareas completadas','18'],['Sueltos sin ordenar','6'],['Gasto vs presupuesto','62 %']]},{k:'metas',n:'Metas del año',i:'target',c:'#ff375f',s:'Pocas metas grandes, conectadas a proyectos y hábitos para ver si de verdad avanzas.',ex:[['Portafolio nuevo publicado','40 %'],['Ahorrar $2.000','$650'],['150 sesiones de deporte','112']]},{k:'diario',n:'Diario',i:'journal',c:'#a2845e',s:'Una línea y una foto al día. Con el tiempo es tu archivo personal.',ex:[['Hoy','Terminé el bloque 2 de la boda'],['Ayer','B-roll del local, buena luz']]},{k:'subs',n:'Suscripciones',i:'repeat',c:'#8e8e93',s:'Lo que pagas cada mes y cuándo se renueva, para cortar lo que no usas.',ex:[['Adobe Creative Cloud','$24,99'],['Streaming','$9,99'],['Plan celular','$35,00']]}];
@@ -392,7 +393,7 @@ return head('Finanzas',{back:1,plus:'gasto'})+`<div class="card pad" style="--c:
 <h2>Te deben</h2><div class="card">${owed.map(p=>`<button class="row" data-proj="${p.id}"><span class="sq" style="--c:${ar(p.a).c}">${ic(ar(p.a).i)}</span><div class="rt"><b>${esc(p.client)}</b><small>${esc(p.n)}</small></div><span class="amt">${money(p.cobro.total-p.cobro.pag)}</span></button>`).join('')||empty('Nadie te debe')}</div>
 <h2>Movimientos</h2><div class="card">${r.slice().sort((a,b)=>b.d.localeCompare(a.d)).map(x=>`<div class="row"><span class="sq" style="--c:${x.m>0?'#34c759':'#8e8e93'}">${ic(x.m>0?'down':'money')}</span><div class="rt"><b>${esc(x.t)}</b><small>${cap(x.c)} · ${fd(x.d)}</small></div><span class="amt${x.m>0?' pos':''}">${money(x.m)}</span></div>`).join('')}</div>`};
 
-const vCasa=()=>head('Casa y compras',{back:1})+`<div class="seg"><button data-seg="compras" class="${casaSeg==='compras'?'on':''}">Compras</button><button data-seg="tareas" class="${casaSeg==='tareas'?'on':''}">Tareas de la casa</button></div>`+(casaSeg==='compras'?`<form class="add" id="fshop"><input class="in" id="shx" placeholder="Añadir a la lista" autocomplete="off" aria-label="Producto"><button class="cb" aria-label="Añadir">${ic('plus')}</button></form><div class="card">${S.shop.slice().sort((a,b)=>!!a.done-!!b.done).map(x=>`<div class="row${x.done?' done':''}"><button class="ck" style="--c:${ar(x.a).c}" data-shop="${x.id}" aria-label="Marcar">${ic('check')}</button><div class="rt"><b>${esc(x.t)}</b>${x.a!=='casa'?`<small>${ar(x.a).n}</small>`:''}</div></div>`).join('')}</div><p class="meta" style="margin:10px 4px">Dile a Claude "comprar pan y queso" y aparece aquí.</p>`:`<div class="card">${S.tasks.filter(t=>t.a==='casa').sort(byD).map(t=>taskRow(t,true)).join('')||empty('Sin tareas')}</div><button class="btn g" style="margin-top:12px" data-add="tarea" data-a="casa">Nueva tarea de la casa</button>`);
+const vCasa=()=>head('Casa y compras',{back:1})+`<div class="seg"><button data-seg="compras" class="${casaSeg==='compras'?'on':''}">Compras</button><button data-seg="tareas" class="${casaSeg==='tareas'?'on':''}">Tareas de la casa</button></div>`+(casaSeg==='compras'?`<form class="add" id="fshop"><input class="in" id="shx" placeholder="Añadir a la lista" autocomplete="off" aria-label="Producto"><button class="cb" aria-label="Añadir">${ic('plus')}</button></form><div class="card">${S.shop.slice().sort((a,b)=>!!a.done-!!b.done).map(x=>`<div class="row${x.done?' done':''}"><button class="ck" style="--c:${ar(x.a).c}" data-shop="${x.id}" aria-label="Marcar">${ic('check')}</button><div class="rt" data-item="shop:${x.id}"><b>${esc(x.t)}</b>${x.a!=='casa'?`<small>${ar(x.a).n}</small>`:''}</div></div>`).join('')}</div><p class="meta" style="margin:10px 4px">Dile a Claude "comprar pan y queso" y aparece aquí.</p>`:`<div class="card">${S.tasks.filter(t=>t.a==='casa').sort(byD).map(t=>taskRow(t,true)).join('')||empty('Sin tareas')}</div><button class="btn g" style="margin-top:12px" data-add="tarea" data-a="casa">Nueva tarea de la casa</button>`);
 
 const DOG=`<svg viewBox="0 0 120 100" aria-hidden="true"><ellipse cx="62" cy="93" rx="46" ry="4" fill="currentColor" opacity=".08"/><path d="M90 54q16-4 18-24" stroke="#8a6a48" stroke-width="7" fill="none" stroke-linecap="round"/><rect x="36" y="62" width="9" height="30" rx="4.5" fill="#8a6a48"/><rect x="76" y="62" width="9" height="30" rx="4.5" fill="#8a6a48"/><rect x="32" y="44" width="62" height="30" rx="15" fill="#c49a6c"/><path d="M40 70h46" stroke="#a2845e" stroke-width="5" opacity=".5"/><rect x="47" y="64" width="9" height="28" rx="4.5" fill="#c49a6c"/><rect x="66" y="64" width="9" height="28" rx="4.5" fill="#c49a6c"/><circle cx="32" cy="38" r="17" fill="#c49a6c"/><rect x="8" y="38" width="22" height="13" rx="6.5" fill="#dfc09a"/><circle cx="10" cy="41.5" r="3.2" fill="#1d1d1f"/><circle cx="29" cy="33" r="2.4" fill="#1d1d1f"/><path d="M36 22l10 4-6 18z" fill="#8a6a48"/><path d="M27 53q8 4 16 0" stroke="#ff375f" stroke-width="4.5" fill="none" stroke-linecap="round"/></svg>`;
 const CATSVG=`<svg viewBox="0 0 120 100" aria-hidden="true"><ellipse cx="60" cy="93" rx="40" ry="4" fill="currentColor" opacity=".08"/><path d="M84 80q22-2 18-28" stroke="#8e8e93" stroke-width="7" fill="none" stroke-linecap="round"/><ellipse cx="62" cy="70" rx="26" ry="22" fill="#a1a1a6"/><circle cx="60" cy="40" r="20" fill="#a1a1a6"/><path d="M42 30l2-18 12 12zM78 30l-2-18-12 12z" fill="#8e8e93"/><circle cx="53" cy="39" r="2.6" fill="#1d1d1f"/><circle cx="67" cy="39" r="2.6" fill="#1d1d1f"/><path d="M57 47q3 3 6 0" stroke="#1d1d1f" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="48" y="84" width="9" height="9" rx="4" fill="#8e8e93"/><rect x="66" y="84" width="9" height="9" rx="4" fill="#8e8e93"/></svg>`;
@@ -415,7 +416,7 @@ return head('Deporte',{back:1})+`<div class="card pad" style="--c:#0a84ff"><div 
 const vNot=()=>head('Notas',{back:1})+`<button class="btn g" data-note="new" style="margin-bottom:14px">Nueva nota</button><div class="card">${S.notes.map(n=>`<button class="row" data-note="${n.id}"><span class="sq" style="--c:${ar(n.a).c}">${ic('note')}</span><div class="rt"><b>${esc(n.t)}</b><small>${fd(n.d)} · ${esc((n.b||'').split('\n')[0]).slice(0,60)}</small></div><svg class="i chev" viewBox="0 0 24 24">${I.chev}</svg></button>`).join('')||empty('Sin notas')}</div>`;
 
 const vAl=()=>head('Alertas',{back:1,plus:'aviso'})+`<div class="card info"><span class="ap">${ic('bell')}</span><div><b>Te llegan aunque la app esté cerrada</b><p class="meta">${pushState()}</p>${pushOn()?'':`<button class="mb" style="margin-top:8px" data-push>Activar avisos en este teléfono</button>`}</div></div>
-<div class="card">${S.alerts.slice().sort((x,y)=>(occ(x)||8e15)-(occ(y)||8e15)).map(a=>`<div class="row" style="align-items:flex-start"><span class="sq" style="--c:${ar(a.a).c}">${ic('bell')}</span><div class="rt"><b>${esc(a.t)}</b><small>${when(a)}${a.pre?' '+esc(a.pre):''}${a.on&&!occ(a)?' · ya pasó':''}</small><div class="mini"><button data-test="${a.id}">Probar aviso</button><button data-delal="${a.id}" style="color:var(--red)">Eliminar</button></div></div><button class="sw${a.on?' on':''}" data-al="${a.id}" aria-label="Activar aviso" aria-pressed="${a.on}"></button></div>`).join('')||empty('Sin avisos. Toca + o dicta “recuérdame…”.')}</div>
+<div class="card">${S.alerts.slice().sort((x,y)=>(occ(x)||8e15)-(occ(y)||8e15)).map(a=>`<div class="row" style="align-items:flex-start"><span class="sq" style="--c:${ar(a.a).c}">${ic('bell')}</span><div class="rt" data-item="alert:${a.id}"><b>${esc(a.t)}</b><small>${when(a)}${a.pre?' '+esc(a.pre):''}${a.on&&!occ(a)?' · ya pasó':''}</small><div class="mini"><button data-test="${a.id}">Probar aviso</button><button data-delal="${a.id}" style="color:var(--red)">Eliminar</button></div></div><button class="sw${a.on?' on':''}" data-al="${a.id}" aria-label="Activar aviso" aria-pressed="${a.on}"></button></div>`).join('')||empty('Sin avisos. Toca + o dicta “recuérdame…”.')}</div>
 <p class="meta" style="margin:10px 4px">Los avisos salen a la hora exacta (hora de Ecuador), con un margen de hasta 1 minuto.</p>`;
 
 const hab7=x=>{const r=[];for(let o=-6;o<=0;o++)r.push(x.days.includes(day(o))?1:0);return r};
@@ -424,7 +425,7 @@ const vHab=()=>{const L=[];for(let o=-6;o<=0;o++)L.push(DIAS[pd(day(o)).getDay()
 const vVen=()=>head('Vencimientos',{back:1})+`<button class="btn g" data-gen="doc" style="margin-bottom:14px">Nuevo documento</button><div class="card">${S.docs.slice().sort(byD).map(x=>{const n=diff(x.d);return `<div class="row"><span class="sq" style="--c:#ff9f0a">${ic('doc')}</span><div class="rt"><b>${esc(x.t)}</b><small>Vence el ${fdl(x.d)}</small></div><span class="pill${n<30?' r':n<90?' w':''}">${n<0?'vencido':n<60?n+' días':Math.round(n/30)+' meses'}</span></div>`}).join('')||empty('Sin documentos')}</div><p class="meta" style="margin:10px 4px">Cada documento te avisa con push 30 días antes, 7 días antes y el mismo día, a las 09:00.</p>`;
 
 let curA='';
-const vArea=()=>{const a=A[curA];if(!a)return vMas();const ts=S.tasks.filter(t=>t.a===curA).sort(byD),ib=S.inbox.filter(x=>x.a===curA);return head(esc(a.n),{back:1,kick:'Categoría nueva',plus:'tarea',a:curA})+`<h2>Tareas</h2><div class="card">${ts.map(t=>taskRow(t,true)).join('')||empty('Sin tareas todavía')}</div><h2>Sueltos e ideas</h2><div class="card">${ib.map(x=>`<div class="row"><span class="sq" style="--c:${a.c}">${ic(x.k==='idea'?'spark':a.i)}</span><div class="rt"><b>${esc(x.t)}</b><small>${x.k==='idea'?'Idea':'Suelto'} · ${inDays(x.d)}</small></div></div>`).join('')||empty('Nada suelto')}</div>`};
+const vArea=()=>{const a=A[curA];if(!a)return vMas();const ts=S.tasks.filter(t=>t.a===curA).sort(byD),ib=S.inbox.filter(x=>x.a===curA);return head(esc(a.n),{back:1,kick:'Categoría nueva',plus:'tarea',a:curA})+`<h2>Tareas</h2><div class="card">${ts.map(t=>taskRow(t,true)).join('')||empty('Sin tareas todavía')}</div><h2>Sueltos e ideas</h2><div class="card">${ib.map(x=>`<div class="row"><span class="sq" style="--c:${a.c}">${ic(x.k==='idea'?'spark':a.i)}</span><div class="rt" data-item="inbox:${x.id}"><b>${esc(x.t)}</b><small>${x.k==='idea'?'Idea':'Suelto'} · ${inDays(x.d)}</small></div></div>`).join('')||empty('Nada suelto')}</div>`};
 const VIEWS={area:vArea,hoy:vHoy,proyectos:vProy,agenda:vAg,bandeja:vInb,mas:vMas,finanzas:vFin,casa:vCasa,mascotas:vMasc,salud:vSal,deporte:vDep,notas:vNot,alertas:vAl,habitos:vHab,vencimientos:vVen};
 const TABS=[['hoy','Hoy','sun'],['proyectos','Proyectos','grid'],['agenda','Agenda','cal'],['bandeja','Bandeja','tray'],['mas','Más','dots']];
 const tabOf=v=>TABS.some(t=>t[0]===v)?v:'mas';
@@ -471,6 +472,17 @@ if(k==='compra')t.split(/,|\sy\s/).map(x=>x.trim()).filter(Boolean).forEach(x=>S
 if(k==='aviso'){const dd=vals.d||day(0);S.alerts.push({id:nid(),t,a:vals.a,rep:vals.r,d:dd,dw:pd(dd).getDay(),dm:pd(dd).getDate(),h:vals.h||'09:00',antes:vals.r?0:vals.pre,on:true})}
 if(k==='proyecto')S.projects.push({id:nid(),n:t,a:vals.a,client:'',d:vals.d});})};
 
+const ITEMN={task:'Tarea',shop:'Compra',inbox:'Suelto',alert:'Aviso'};
+const itemOf=(k,id)=>(k==='task'?S.tasks:k==='shop'?S.shop:k==='inbox'?S.inbox:S.alerts).find(x=>x.id===id);
+const itemSheet=(k,id)=>()=>{const x=itemOf(k,id);if(!x)return{t:'Ya no existe',h:'<p class="meta">Esto se borró.</p>'};
+  const dt=k==='task'||(k==='alert'&&!x.rep),hr=k==='task'||k==='alert';
+  return{t:ITEMN[k],h:`<form id="fitem" data-k="${k}" data-id="${id}"><div class="fld"><label for="i-t">${k==='inbox'?'Texto':'Título'}</label><input class="in" id="i-t" value="${esc(x.t)}" required></div>
+  ${dt||hr?`<div class="two">${dt?`<div class="fld"><label for="i-d">Fecha</label><input class="in" type="date" id="i-d" value="${x.d||''}"></div>`:''}${hr?`<div class="fld"><label for="i-h">Hora</label><input class="in" type="time" id="i-h" value="${x.h||''}"></div>`:''}</div>`:''}
+  ${k!=='shop'?`<div class="fld"><label for="i-a">Área</label><select class="in" id="i-a">${areaOpts(x.a)}</select></div>`:''}
+  ${k==='alert'&&x.rep?`<p class="meta" style="margin:0 2px 12px">Se repite: ${esc(when(x))}</p>`:''}
+  <button class="btn">Guardar</button>
+  ${k==='task'||k==='shop'?`<button type="button" class="btn g" style="margin-top:8px" data-itemdone="${k}:${id}">${x.done?'Marcar como pendiente':k==='shop'?'Ya lo compré':'Marcar como hecha'}</button>`:''}
+  <button type="button" class="btn g" style="margin-top:8px;color:var(--red)" data-itemdel="${k}:${id}">Eliminar</button></form>`}};
 const noteSheet=id=>()=>{const n=S.notes.find(x=>x.id===id)||{t:'',b:'',a:'per'};return{t:id?'Nota':'Nueva nota',h:`<form id="fnote" data-id="${id||''}"><div class="fld"><label for="n-t">Título</label><input class="in" id="n-t" value="${esc(n.t)}" required></div><div class="fld"><label for="n-a">Área</label><select class="in" id="n-a">${areaOpts(n.a)}</select></div><div class="fld"><label for="n-b">Nota</label><textarea class="in" id="n-b" rows="9">${esc(n.b)}</textarea></div><button class="btn">Guardar</button>${id?`<button type="button" class="btn g" style="margin-top:8px;color:var(--red)" data-delnote="${id}">Eliminar nota</button>`:''}</form>`}};
 const sesSheet=()=>({t:'Registrar sesión',h:`<form id="fses"><div class="fld"><label for="s-t">Actividad</label><select class="in" id="s-t">${['Gimnasio','Ciclismo','Fútbol','Correr','Natación','Caminata'].map(x=>`<option>${x}</option>`).join('')}</select></div><div class="fld"><label for="s-m">Minutos</label><input class="in" id="s-m" type="number" inputmode="numeric" value="45" min="5"></div><button class="btn">Guardar</button></form>`});
 const sugSheet=k=>()=>{const s=SUG.find(x=>x.k===k);return{t:s.n,h:`<div class="card info"><span class="sq" style="--c:${s.c}">${ic(s.i)}</span><p style="margin:0">${s.s}</p></div><h2>Cómo se vería</h2><div class="card">${s.ex.map(([a,b])=>`<div class="row"><div class="rt"><b>${a}</b></div><span class="meta">${b}</span></div>`).join('')}</div><button class="btn${S.likes[k]?' g':''}" style="margin-top:18px" data-like="${k}">${S.likes[k]?'Elegida para la versión real':'La quiero en la app'}</button>`}};
@@ -793,6 +805,7 @@ function assistSubmit(){if(!AS)return;AS.A.forEach(prepA);const go=AS.A.filter(a
   AS=null;closeSheet();syncAreas();render();toast(`Listo: ${n} cambio${n===1?'':'s'} guardado${n===1?'':'s'}${made.length?` · categoría nueva: ${made.join(', ')}`:''}`,()=>{S=JSON.parse(prev);save();syncAreas();render()})}
 
 const dev=$('#dev');
+dev.addEventListener('click',e=>{const r=e.target.closest('[data-item]');if(!r||e.target.closest('button,a,input,select'))return;const[k,i]=r.dataset.item.split(':');showSheet(itemSheet(k,+i))});
 dev.addEventListener('click',e=>{const b=e.target.closest('button,[data-close]');if(!b||!dev.contains(b))return;const d=b.dataset;
 if(b.id==='fab')return;
 if(d.go){closeSheet();go(d.go);return}
@@ -815,6 +828,9 @@ if(d.act==='arch')commit('Marcado como listo',rm);return}
 if(d.shop){const id=+d.shop;commit(null,()=>{const x=S.shop.find(y=>y.id===id);if(x)x.done=!x.done});return}
 if(d.al){const id=+d.al,x=S.alerts.find(y=>y.id===id);commit(x.on?'Aviso desactivado':'Aviso activado',()=>{const y=S.alerts.find(z=>z.id===id);y.on=!y.on});return}
 if(d.test){const x=S.alerts.find(y=>y.id===+d.test);if(x)testPush(x.t,`${ar(x.a).n} · ${when(x)}`);return}
+if(d.itemdel){const[k,i]=d.itemdel.split(':'),id=+i;closeSheet();commit('Eliminado',()=>{const x=itemOf(k,id);if(!x)return;
+  if(k==='task'){if(x.h)S.alerts=S.alerts.filter(y=>!(!y.rep&&y.t===x.t&&y.d===x.d&&y.h===x.h));S.tasks=S.tasks.filter(y=>y.id!==id)}else if(k==='shop')S.shop=S.shop.filter(y=>y.id!==id);else if(k==='inbox')S.inbox=S.inbox.filter(y=>y.id!==id);else S.alerts=S.alerts.filter(y=>y.id!==id)});return}
+if(d.itemdone){const[k,i]=d.itemdone.split(':'),id=+i;closeSheet();commit(null,()=>{const x=itemOf(k,id);if(x)x.done=!x.done});return}
 if(d.delal){const id=+d.delal;commit('Aviso eliminado',()=>{S.alerts=S.alerts.filter(y=>y.id!==id)});return}
 if('push' in d){enablePush(true);return}
 if('logout' in d){if(confirm('¿Cerrar sesión en este teléfono?'))auth.signOut();return}
@@ -832,6 +848,13 @@ if(d.shopadd){const t=d.shopadd;commit('Añadido a compras',()=>S.shop.unshift({
 
 dev.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
 if(f.id==='fqa')saveQA();
+if(f.id==='fitem'){const k=f.dataset.k,id=+f.dataset.id,t=fv('i-t').trim();if(!t)return;const nd=$('#i-d')?fv('i-d'):'',nh=$('#i-h')?fv('i-h'):'',na=$('#i-a')?fv('i-a'):'';closeSheet();
+  commit('Guardado',()=>{const x=itemOf(k,id);if(!x)return;
+    if(k==='task'){const al=S.alerts.find(y=>!y.rep&&y.t===x.t&&y.d===x.d&&y.h===x.h);x.t=t;if(nd)x.d=nd;x.h=nh;if(na)x.a=na;
+      if(al){if(x.h)Object.assign(al,{t:x.t,d:x.d,h:x.h,a:x.a,dw:pd(x.d).getDay(),dm:pd(x.d).getDate()});else S.alerts=S.alerts.filter(y=>y!==al)}
+      else if(x.h)S.alerts.push({id:nid(),t:x.t,a:x.a,rep:'',d:x.d,dw:pd(x.d).getDay(),dm:pd(x.d).getDate(),h:x.h,on:true})}
+    else if(k==='alert'){const tk=!x.rep&&S.tasks.find(y=>y.t===x.t&&y.d===x.d&&y.h===x.h);x.t=t;if(nh)x.h=nh;if(nd){x.d=nd;x.dw=pd(nd).getDay();x.dm=pd(nd).getDate()}if(na)x.a=na;if(tk)Object.assign(tk,{t:x.t,d:x.d,h:x.h,a:x.a})}
+    else{x.t=t;if(na)x.a=na}})}
 if(f.id==='finb'){const t=fv('inbx').trim();if(t)commit('Guardado en la bandeja',()=>S.inbox.unshift({id:nid(),t:cap(t.replace(/^idea:?\s*/i,'')),k:/^idea/i.test(t)?'idea':'suelto',a:'per',d:day(0)}));const i=$('#inbx');i&&i.focus()}
 if(f.id==='fpt'){const t=fv('ptx').trim(),p=pj(+f.dataset.p);if(t&&p){commit(null,()=>S.tasks.push({id:nid(),t,a:p.a,d:day(1),h:'',done:false,p:p.id}));const i=$('#ptx');i&&i.focus()}}
 if(f.id==='fshop'){const t=fv('shx').trim();if(t){commit(null,()=>t.split(/,|\sy\s/).map(x=>x.trim()).filter(Boolean).forEach(x=>S.shop.unshift({id:nid(),t:cap(x),a:'casa'})));const i=$('#shx');i&&i.focus()}}
@@ -844,7 +867,7 @@ if(f.id==='fses'){const t=fv('s-t'),m=Math.max(5,+fv('s-m')||45);closeSheet();co
 const tick=()=>{const d=new Date();$('#clk').textContent=d.getHours()+':'+pad(d.getMinutes())};tick();setInterval(tick,30000);
 const h0=location.hash.slice(1);V=VIEWS[h0]?h0:'hoy';
 /* ---------- Arranque: sesión, datos en la nube y service worker ---------- */
-const VER="2026-12-07-5";
+const VER="2026-12-07-6";
 const applyRemote=j=>{if(sheetFn){pendingRemote=j;return}try{S=fix(JSON.parse(j));lastSent=j;try{localStorage.setItem(KEY,j)}catch(e){}syncAreas();render()}catch(e){console.warn(e)}};
 const CFG=self.FIREBASE_CONFIG||{};
 const lg=$('#login');let unsub=null,creating=false;
@@ -876,8 +899,8 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(
 /* Arrastrar hacia abajo para actualizar. */
 {const m=$('#view'),ind=$('#ptr');let y0=null,dy=0;
  m.addEventListener('touchstart',e=>{if(m.scrollTop<=0&&!sheetFn)y0=e.touches[0].clientY;else y0=null},{passive:true});
- m.addEventListener('touchmove',e=>{if(y0===null)return;dy=Math.max(0,e.touches[0].clientY-y0);const h=Math.min(70,dy*.5);ind.style.transition='none';ind.style.height=h+'px';ind.querySelector('svg').style.transform=dy>120?'rotate(180deg)':''},{passive:true});
- m.addEventListener('touchend',()=>{if(y0===null)return;ind.style.transition='';if(dy>120){ind.style.height='50px';ind.innerHTML='Actualizando…';checkUpd();setTimeout(()=>location.reload(),500)}else ind.style.height='0';y0=null;dy=0});}
+ m.addEventListener('touchmove',e=>{if(y0===null)return;dy=Math.max(0,e.touches[0].clientY-y0);const h=Math.min(64,dy*.5);ind.style.transition='none';ind.style.height=h+'px';const sv=ind.querySelector('svg'),sp=ind.querySelector('span');if(sv)sv.style.transform=dy>120?'rotate(180deg)':'';if(sp)sp.textContent=dy>120?'Suelta para actualizar':'Desliza para actualizar'},{passive:true});
+ m.addEventListener('touchend',()=>{if(y0===null)return;ind.style.transition='';if(dy>120){ind.style.height='44px';ind.innerHTML='<span>Actualizando…</span>';checkUpd();setTimeout(()=>location.reload(),500)}else ind.style.height='0';y0=null;dy=0});}
 if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.go)go(e.data.go)})}
 render();
 
