@@ -6,6 +6,8 @@
 //     Si el aviso de una sola vez tiene "días antes", también avisa esos días antes.
 //   - Vencimientos: 30 días antes, 7 días antes y el mismo día, a las 09:00.
 //   - "Probar aviso": se manda en el siguiente minuto.
+//   - Domingo a las 20:00: resumen de lo que viene esta semana (lunes a domingo).
+//   - Lo que se va acabando (comida de los chicos, etc.): 7 días antes, 2 días antes y el día que se acaba, a las 09:00.
 // Cada aviso sale una sola vez por fecha; si el reloj se atrasa, se manda igual hasta 20 minutos después.
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
@@ -80,6 +82,36 @@ for (const [uid, tokens] of Object.entries(byUser)) {
     sent[key] = Date.now();
     out.push({ tag: `v:${i}`, title: n ? `${x.t} vence en ${n} días` : `${x.t} vence hoy`, body: `Vence el ${fmtDate(x.d)}.`, go: "vencimientos" });
   }
+  // Resumen de la semana: domingo 20:00
+  if (dow === 0 && dueNow("20:00") && !sent[`w:${today}`]) {
+    sent[`w:${today}`] = Date.now();
+    const DS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"], items = [];
+    for (let i = 1; i <= 7; i++) {
+      const d = shift(today, i), wd = new Date(d + "T12:00:00Z").getUTCDay(), dd = +d.slice(8, 10);
+      const seen = new Set();
+      for (const t of S.tasks || []) if (!t.done && t.d === d) { seen.add(t.t + "|" + (t.h || "")); items.push({ d, h: t.h || "", t: t.t, wd }); }
+      for (const a of S.alerts || []) {
+        if (!a || !a.on) continue;
+        const rep = a.rep || "";
+        const hit = rep === "" ? a.d === d : rep === "semanal" ? (+a.dw === wd) : rep === "mensual" ? (+(a.dm || (a.d || "").slice(8, 10)) === dd) : false;
+        if (hit && !seen.has(a.t + "|" + (a.h || ""))) items.push({ d, h: a.h || "", t: a.t, wd });
+      }
+      for (const x of S.docs || []) if (x && x.d === d) items.push({ d, h: "", t: `Vence ${x.t}`, wd });
+    }
+    items.sort((x, y) => (x.d + x.h).localeCompare(y.d + y.h));
+    const body = items.length ? items.slice(0, 8).map(x => `${DS[x.wd]} ${+x.d.slice(8, 10)}${x.h ? " " + x.h : ""}: ${x.t}`).join(" · ") + (items.length > 8 ? ` · y ${items.length - 8} más` : "") : "Semana tranquila: no tienes nada agendado.";
+    out.push({ tag: "semana", title: items.length ? `Tu semana: ${items.length} cosa${items.length === 1 ? "" : "s"}` : "Tu semana", body, go: "agenda" });
+  }
+  // Lo que se va acabando
+  for (const x of S.stock || []) {
+    if (!x || !x.start) continue;
+    const left = Math.max(0, (+x.days || 0) + daysTo(x.start));
+    if (![7, 2, 0].includes(left) || !dueNow("09:00")) continue;
+    const key = `s:${x.id}:${x.start}:${left}`;
+    if (sent[key]) continue;
+    sent[key] = Date.now();
+    out.push({ tag: `s:${x.id}`, title: left ? `${x.t} se acaba en ${left} días` : `${x.t} se acaba hoy`, body: `${x.what || "Toca comprar otro"}. Cuando compres, dile "ya compré otro".`, go: x.a === "mas" ? "mascotas" : "casa" });
+  }
   for (const d of pingSnap.docs) {
     const x = d.data();
     if (Date.now() - (x.at || 0) < 864e5) out.push({ tag: `p:${d.id}`, title: x.title || "Rumbo", body: x.body || "Así te llegarán los avisos.", go: x.go || "alertas" });
@@ -105,6 +137,6 @@ for (const [uid, tokens] of Object.entries(byUser)) {
   for (const t of new Set(dead)) await uref.collection("tokens").doc(t).delete();
   // Olvidar lo de hace más de 3 días
   const old = shift(today, -3);
-  for (const k of Object.keys(sent)) { const m = /:(\d{4}-\d{2}-\d{2})/.exec(k); if (m && m[1] < old) delete sent[k]; }
+  for (const k of Object.keys(sent)) { const m = /:(\d{4}-\d{2}-\d{2})/.exec(k); if (m && m[1] < old && !k.startsWith("s:")) delete sent[k]; if (k.startsWith("s:") && Date.now() - sent[k] > 90 * 864e5) delete sent[k]; }
   if (out.length || !nDoc.exists) await uref.collection("app").doc("notif").set({ sent, updatedAt: Date.now() });
 }
