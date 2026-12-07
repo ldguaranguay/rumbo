@@ -348,6 +348,7 @@ return head('Hoy',{kick:`${DIAS[d.getDay()]}, ${d.getDate()} de ${MES[d.getMonth
 `<div class="card"><div class="wk"><div class="ring">${r.svg}<div class="c"><b>${r.pct}%</b><span>de tu semana</span></div></div><div class="st"><div><small>Tareas de hoy</small><b>${tdn} de ${td.length}</b></div><div><small>Gastado, 30 días</small><b>${money(spent,0)}</b></div><div><small>Sueltos en bandeja</small><b>${S.inbox.length}</b></div><div><small>Próximo aviso</small><b>${na?(diff(ymd(na.w))===0?'':fd(ymd(na.w))+' ')+pad(na.w.getHours())+':'+pad(na.w.getMinutes()):'—'}</b></div></div></div><div class="lg">${r.ks.map(k=>`<span><i class="dot" style="--c:${A[k].c}"></i>${A[k].n} ${r.by[k].d}/${r.by[k].n}</span>`).join('')}</div></div>
 <h2>Agenda de hoy <button data-go="agenda">Semana</button></h2><div class="card tl">${timed.map(x=>x.x).join('')||empty('Nada con hora hoy')}</div>
 <h2>Pendientes</h2><div class="card">${loose.map(t=>taskRow(t,true)).join('')||empty('Todo al día')}</div>
+<h2>Por comprar <button data-go="casa">Ver lista</button></h2><div class="card">${S.shop.filter(x=>!x.done).map(x=>`<div class="row"><button class="ck" style="--c:${ar(x.a).c}" data-shop="${x.id}" aria-label="Marcar comprado">${ic('check')}</button><div class="rt" data-item="shop:${x.id}"><b>${esc(x.t)}</b></div></div>`).join('')||empty('Nada por comprar')}</div>
 <h2>Proyectos activos <button data-go="proyectos">Ver todos</button></h2><div class="hs">${act.map(projCard).join('')}</div>
 <h2>Próximamente <button data-go="agenda">Agenda</button></h2>${upList(upcoming(),6)}
 <h2>Bandeja <button data-go="bandeja">Ordenar</button></h2><div class="card">${S.inbox.slice(0,3).map(x=>`<button class="row" data-go="bandeja"><span class="sq" style="--c:${ar(x.a).c}">${ic(x.k==='idea'?'spark':ar(x.a).i)}</span><div class="rt" data-item="inbox:${x.id}"><b>${esc(x.t)}</b><small>${x.k==='idea'?'Idea':'Suelto'} · ${inDays(x.d)}</small></div></button>`).join('')||empty('Nada suelto')}</div>`};
@@ -880,7 +881,7 @@ if(f.id==='fses'){const t=fv('s-t'),m=Math.max(5,+fv('s-m')||45);closeSheet();co
 const tick=()=>{const d=new Date();$('#clk').textContent=d.getHours()+':'+pad(d.getMinutes())};tick();setInterval(tick,30000);
 const h0=location.hash.slice(1);V=VIEWS[h0]?h0:'hoy';
 /* ---------- Arranque: sesión, datos en la nube y service worker ---------- */
-const VER="2026-12-07-10";
+const VER="2026-12-07-11";
 const applyRemote=j=>{if(sheetFn){pendingRemote=j;return}try{S=fix(JSON.parse(j));lastSent=j;try{localStorage.setItem(KEY,j)}catch(e){}syncAreas();render()}catch(e){console.warn(e)}};
 const CFG=self.FIREBASE_CONFIG||{};
 const lg=$('#login');let unsub=null,creating=false;
