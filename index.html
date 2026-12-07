@@ -752,7 +752,7 @@ if(f.id==='fses'){const t=fv('s-t'),m=Math.max(5,+fv('s-m')||45);closeSheet();co
 const tick=()=>{const d=new Date();$('#clk').textContent=d.getHours()+':'+pad(d.getMinutes())};tick();setInterval(tick,30000);
 const h0=location.hash.slice(1);V=VIEWS[h0]?h0:'hoy';
 /* ---------- Arranque: sesión, datos en la nube y service worker ---------- */
-const VER="2026-12-07-1";
+const VER="2026-12-07-2";
 const applyRemote=j=>{if(sheetFn){pendingRemote=j;return}try{S=fix(JSON.parse(j));lastSent=j;try{localStorage.setItem(KEY,j)}catch(e){}syncAreas();render()}catch(e){console.warn(e)}};
 const CFG=self.FIREBASE_CONFIG||{};
 const lg=$('#login');let unsub=null,creating=false;
