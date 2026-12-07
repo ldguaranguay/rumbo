@@ -75,7 +75,7 @@ h2 button{font-size:15px;font-weight:400;color:var(--acc)}
 .ring .c b{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1}
 .ring .c span{font-size:12px;color:var(--sub);margin-top:3px}
 .st{display:grid;gap:9px}
-.st div{display:grid;gap:1px}
+.st div{display:grid;gap:1px;cursor:pointer}.lg span{cursor:pointer}
 .st small{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st b{font-size:18px;line-height:1.15;font-weight:700;white-space:nowrap;letter-spacing:-.02em}
 .lg{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0 16px 14px;font-size:13px;color:var(--sub)}
@@ -335,7 +335,7 @@ const prog=p=>{const ts=S.tasks.filter(t=>t.p===p.id),d=ts.filter(t=>t.done).len
 const projCard=p=>{const a=ar(p.a),g=prog(p);const nx=g.ts.filter(t=>!t.done).sort(byD)[0];return `<button class="pc" data-proj="${p.id}" style="--c:${a.c}"><span class="top"><span class="sq">${ic(a.i)}</span><span class="meta">${a.n}</span><span class="meta" style="margin-left:auto;font-weight:600">${g.pc}%</span></span><h3>${esc(p.n)}</h3><span class="pb"><i style="width:${g.pc}%"></i></span><span class="meta">${nx?'Sigue: '+esc(nx.t):'Sin pendientes'}</span><span class="meta">${g.d} de ${g.n} tareas · ${p.d?(diff(p.d)>=0?'entrega '+inDays(p.d):'vencido'):'sin fecha'}</span></button>`};
 const ring=()=>{const ws=S.tasks.filter(t=>{const n=diff(t.d);return(n>=-3&&n<=3)||(!t.done&&n<-3)});const by={};ws.forEach(t=>{by[t.a]=by[t.a]||{n:0,d:0};by[t.a].n++;if(t.done)by[t.a].d++});
 const ks=Object.keys(A).filter(k=>by[k]),tot=ws.length,dn=ws.filter(t=>t.done).length,R=80,C=2*Math.PI*R,gap=ks.length>1?5:0;let off=0,s='';
-ks.forEach(k=>{const len=Math.max(1,C*by[k].n/tot-gap),dl=len*by[k].d/by[k].n;s+=`<circle cx="100" cy="100" r="${R}" fill="none" stroke="${A[k].c}" stroke-opacity=".22" stroke-width="22" stroke-dasharray="${len} ${C}" stroke-dashoffset="${-off}"/>`;if(dl>0)s+=`<circle cx="100" cy="100" r="${R}" fill="none" stroke="${A[k].c}" stroke-width="22" stroke-dasharray="${dl} ${C}" stroke-dashoffset="${-off}"/>`;off+=len+gap});
+ks.forEach(k=>{const len=Math.max(1,C*by[k].n/tot-gap),dl=len*by[k].d/by[k].n;s+=`<circle cx="100" cy="100" r="${R}" fill="none" stroke="${A[k].c}" stroke-opacity=".22" stroke-width="22" data-ga="${k}" style="cursor:pointer;pointer-events:stroke" stroke-dasharray="${len} ${C}" stroke-dashoffset="${-off}"/>`;if(dl>0)s+=`<circle cx="100" cy="100" r="${R}" fill="none" stroke="${A[k].c}" stroke-width="22" data-ga="${k}" style="cursor:pointer;pointer-events:stroke" stroke-dasharray="${dl} ${C}" stroke-dashoffset="${-off}"/>`;off+=len+gap});
 return{svg:`<svg viewBox="0 0 200 200" aria-hidden="true">${s}</svg>`,pct:tot?Math.round(dn/tot*100):0,by,ks}};
 const monday=()=>{const d=new Date(T0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d};
 const weekSes=()=>{const m=ymd(monday());return S.sport.hist.filter(d=>d>=m&&d<=day(0)).length};
@@ -346,7 +346,7 @@ const timed=[...td.filter(t=>t.h).map(t=>({h:t.h,x:timedRow(t)})),...alertsOn(da
 const loose=S.tasks.filter(t=>!t.done&&!t.h&&diff(t.d)<=0).sort(byD);
 const act=S.projects.filter(p=>prog(p).pc<100);
 return head('Hoy',{kick:`${DIAS[d.getDay()]}, ${d.getDate()} de ${MES[d.getMonth()]}`,bell:1,plus:'tarea'})+
-`<div class="card"><div class="wk"><div class="ring">${r.svg}<div class="c"><b>${r.pct}%</b><span>de tu semana</span></div></div><div class="st"><div><small>Tareas de hoy</small><b>${tdn} de ${td.length}</b></div><div><small>Gastado, 30 días</small><b>${money(spent,0)}</b></div><div><small>Sueltos en bandeja</small><b>${S.inbox.length}</b></div><div><small>Próximo aviso</small><b>${na?(diff(ymd(na.w))===0?'':fd(ymd(na.w))+' ')+pad(na.w.getHours())+':'+pad(na.w.getMinutes()):'—'}</b></div></div></div><div class="lg">${r.ks.map(k=>`<span><i class="dot" style="--c:${A[k].c}"></i>${A[k].n} ${r.by[k].d}/${r.by[k].n}</span>`).join('')}</div></div>
+`<div class="card"><div class="wk"><div class="ring" data-ga="@agenda" style="cursor:pointer">${r.svg}<div class="c"><b>${r.pct}%</b><span>de tu semana</span></div></div><div class="st"><div data-ga="@agenda"><small>Tareas de hoy</small><b>${tdn} de ${td.length}</b></div><div data-ga="@finanzas"><small>Gastado, 30 días</small><b>${money(spent,0)}</b></div><div data-ga="@bandeja"><small>Sueltos en bandeja</small><b>${S.inbox.length}</b></div><div data-ga="@alertas"><small>Próximo aviso</small><b>${na?(diff(ymd(na.w))===0?'':fd(ymd(na.w))+' ')+pad(na.w.getHours())+':'+pad(na.w.getMinutes()):'—'}</b></div></div></div><div class="lg">${r.ks.map(k=>`<span data-ga="${k}"><i class="dot" style="--c:${A[k].c}"></i>${A[k].n} ${r.by[k].d}/${r.by[k].n}</span>`).join('')}</div></div>
 <h2>Agenda de hoy <button data-go="agenda">Semana</button></h2><div class="card tl">${timed.map(x=>x.x).join('')||empty('Nada con hora hoy')}</div>
 <h2>Pendientes</h2><div class="card">${loose.map(t=>taskRow(t,true)).join('')||empty('Todo al día')}</div>
 <h2>Por comprar <button data-go="casa">Ver lista</button></h2><div class="card">${S.shop.filter(x=>!x.done).map(x=>`<div class="row"><button class="ck" style="--c:${ar(x.a).c}" data-shop="${x.id}" aria-label="Marcar comprado">${ic('check')}</button><div class="rt" data-item="shop:${x.id}"><b>${esc(x.t)}</b></div></div>`).join('')||empty('Nada por comprar')}</div>
@@ -832,6 +832,8 @@ function assistSubmit(){if(!AS)return;AS.A.forEach(prepA);const go=AS.A.filter(a
   AS=null;closeSheet();syncAreas();render();toast(`Listo: ${n} cambio${n===1?'':'s'} guardado${n===1?'':'s'}${made.length?` · categoría nueva: ${made.join(', ')}`:''}`,()=>{S=JSON.parse(prev);save();syncAreas();render()})}
 
 const dev=$('#dev');
+const AREAV={fin:'finanzas',casa:'casa',mas:'mascotas',salud:'salud',dep:'deporte'};
+dev.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-ga]');if(!g)return;e.stopPropagation();const k=g.dataset.ga;if(k[0]==='@'){go(k.slice(1));return}if(AREAV[k]){go(AREAV[k]);return}curA=k;go('area')},true);
 dev.addEventListener('click',e=>{if(Date.now()-swEnd<400)return;const r=e.target.closest('[data-item]');if(!r||e.target.closest('button,a,input,select'))return;const[k,i]=r.dataset.item.split(':');showSheet(itemSheet(k,i))});
 /* deslizar a la izquierda = borrar rápido */
 let swEnd=0;{let row=null,it=null,x0=0,y0=0,dx=0,hz=null;
@@ -905,7 +907,7 @@ if(f.id==='fses'){const t=fv('s-t'),m=Math.max(5,+fv('s-m')||45);closeSheet();co
 const tick=()=>{const d=new Date();$('#clk').textContent=d.getHours()+':'+pad(d.getMinutes())};tick();setInterval(tick,30000);
 const h0=location.hash.slice(1);V=VIEWS[h0]?h0:'hoy';
 /* ---------- Arranque: sesión, datos en la nube y service worker ---------- */
-const VER="2026-12-07-14";
+const VER="2026-12-07-15";
 const applyRemote=j=>{if(sheetFn){pendingRemote=j;return}try{S=fix(JSON.parse(j));lastSent=j;try{localStorage.setItem(KEY,j)}catch(e){}syncAreas();render()}catch(e){console.warn(e)}};
 const CFG=self.FIREBASE_CONFIG||{};
 const lg=$('#login');let unsub=null,creating=false;
