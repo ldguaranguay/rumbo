@@ -1,0 +1,9 @@
+{
+ "name": "vigilante-rumbo",
+ "private": true,
+ "type": "module",
+ "dependencies": {
+  "firebase-admin": "14.5.1",
+  "@google-cloud/firestore": "9.4.1"
+ }
+}

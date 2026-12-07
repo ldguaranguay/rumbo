@@ -1,0 +1,10 @@
+rules_version = '2';
+// Cada persona solo puede leer y escribir lo suyo (users/{su uid}/...).
+// El vigilante de avisos (GitHub Actions) entra con la cuenta de servicio y no pasa por estas reglas.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

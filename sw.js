@@ -1,0 +1,43 @@
+// Service worker: siempre intenta la versión más nueva de la red y usa la copia guardada solo sin conexión.
+// Cambia VERSION en cada publicación para que el teléfono se actualice solo.
+const VERSION = "2026-12-07-1";
+const CACHE = "rumbo-" + VERSION;
+
+// Notificaciones push de Firebase Cloud Messaging (llegan con la app cerrada).
+// Los mensajes traen "webpush.notification", así que el SDK los muestra solo.
+try {
+  importScripts("vendor/firebase-app-compat.js", "vendor/firebase-messaging-compat.js", "config.js");
+  firebase.initializeApp(self.FIREBASE_CONFIG);
+  firebase.messaging();
+} catch (e) {}
+const CORE = ["./", "index.html", "config.js", "manifest.webmanifest",
+  "vendor/firebase-app-compat.js", "vendor/firebase-auth-compat.js", "vendor/firebase-firestore-compat.js", "vendor/firebase-messaging-compat.js",
+  "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
+
+self.addEventListener("install", e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+self.addEventListener("fetch", e => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== "GET" || url.origin !== location.origin) return;
+  e.respondWith(
+    fetch(e.request, { cache: "no-cache" }).then(res => {
+      const copy = res.clone();
+      caches.open(CACHE).then(c => c.put(e.request, copy));
+      return res;
+    }).catch(() => caches.match(e.request).then(r => r || caches.match("index.html")))
+  );
+});
+// Al tocar un aviso se abre la app en Hoy (o en la sección que traiga el aviso).
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const go = (e.notification.data && e.notification.data.go) || "hoy";
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(cs => {
+    if (cs.length) { cs[0].postMessage({ go }); return cs[0].focus(); }
+    return self.clients.openWindow("./#" + go);
+  }));
+});

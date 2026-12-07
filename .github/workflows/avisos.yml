@@ -1,0 +1,32 @@
+name: Avisos push
+
+on:
+  # Lo dispara un reloj de Cloudflare cada minuto (cloudflare/reloj-avisos.js).
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "Lo manda el reloj; no hace falta elegir nada"
+        type: string
+        default: recordatorio
+
+concurrency:
+  group: avisos
+  cancel-in-progress: false
+
+jobs:
+  avisos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Instalar dependencias
+        working-directory: .github/vigilante
+        run: npm install --no-audit --no-fund --silent
+      - name: Revisar avisos programados y enviarlos
+        working-directory: .github/vigilante
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node avisos.mjs
