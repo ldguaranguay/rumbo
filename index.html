@@ -692,6 +692,10 @@ Acciones posibles (usa "" cuando no se dijo algo):
 11. Vencimiento de documento (vence la matrícula, el seguro, la licencia): {"type":"vencimiento","title":"","date":"YYYY-MM-DD"}
 13. Mascota nueva (agrega a mi mascota, tengo un perro/gato que se llama...): {"type":"mascota","name":"","species":"perro|gato|...","description":"raza, edad, color si lo dijo"}  Una acción por cada mascota.
 14. Cuidado de una mascota (vacuna, baño, desparasitar, veterinario para una mascota registrada): {"type":"cuidado","pet":"nombre","title":"","date":"YYYY-MM-DD"}
+18. Apartado / área / sección / categoría nueva (crea un apartado de..., nueva sección para..., new section): {"type":"apartado","title":"nombre corto","icon":"heart|money|home|paw|gym|camera|film|people|doc|target|journal|store|spark|grid|cart|user"}
+   Si además dice qué poner dentro ("crea un apartado de viajes y agrega comprar pasajes"), añade también esas acciones con "area" = ese nombre nuevo.
+19. Medicamento diario (tomo/tengo que tomar X a las 8, vitamina, pastilla): {"type":"medicina","title":"","time":"HH:MM"}
+20. Hábito nuevo (quiero empezar a, hábito de leer, meditar cada día): {"type":"habito","title":""}
 15. Borrar cosas que ya existen (borra, elimina, quita, saca, cancela, ya no, delete, remove): {"type":"borrar","refs":["T3","C1"]}
 16. Marcar como hecho (ya hice, ya compré, ya llamé, listo, terminé, done): {"type":"completar","refs":["T2"]}
 17. Cambiar algo que ya existe (cámbialo, muévelo, pásalo al viernes, ponle a las 5, renombra): {"type":"cambiar","ref":"T3","title":"nuevo título o \"\"","date":"YYYY-MM-DD o \"\"","time":"HH:MM o \"\""}
@@ -710,6 +714,8 @@ Reglas:
 - "Borra los pendientes" / "borra todos los pendientes" = "borrar" con TODOS los códigos marcados [pendiente]. "Borra las compras" / "vacía la lista de compras" = todos los [compras]. "Borra lo de hoy" = los [pendiente] y [hoy ...] de hoy. "Borrar de pendientes X" = solo el pendiente X.
 - "Ya compré X" = "completar" el [compras] X. "Ya hice / ya llamé X" = "completar" la tarea X.
 - Si pide borrar algo que no está en la lista, no lo inventes: usa "question" diciendo que no lo encontraste.
+- "Crear / nuevo / agrega" + proyecto = "proyecto"; + apartado, sección, área o categoría = "apartado"; + mascota = "mascota"; + aviso = "aviso". En salud, finanzas, casa, etc. usa la acción que corresponda con esa área (una cita médica = tarea en salud, un pago = aviso en fin).
+- Si un apartado ya existe en Áreas, no lo vuelvas a crear.
 - "Necesito X": si X es un producto o cosa para comprar (necesito leche, necesito pilas) = "compra"; si es algo por hacer (necesito llamar al contador) = "tarea"; si es algo para recordar a una hora = "aviso".
 - Nunca uses "borrar" si no pidió quitar algo.
 - No inventes cosas que no se dijeron.`}
@@ -720,7 +726,7 @@ async function askAssistant(text){try{const ac=new AbortController();const tm=se
   return {actions:Array.isArray(o.actions)?o.actions.slice(0,25):[],say:String(o.say||"")}}catch(_){return null}}
 window.__assist={assistPrompt,assistContext,askAssistant};
 const AREA_T=['tarea','aviso','idea','suelto','nota','proyecto'];
-const TYPE_N={borrar:'Borrar',completar:'Hecho',cambiar:'Cambiar',mascota:'Mascota',cuidado:'Cuidado',tarea:'Tarea',aviso:'Aviso',gasto:'Gasto',ingreso:'Ingreso',compra:'Compras',idea:'Idea',suelto:'Suelto',nota:'Nota',proyecto:'Proyecto',deporte:'Deporte',vencimiento:'Vencimiento'};
+const TYPE_N={apartado:'Apartado nuevo',medicina:'Medicamento',habito:'Hábito',borrar:'Borrar',completar:'Hecho',cambiar:'Cambiar',mascota:'Mascota',cuidado:'Cuidado',tarea:'Tarea',aviso:'Aviso',gasto:'Gasto',ingreso:'Ingreso',compra:'Compras',idea:'Idea',suelto:'Suelto',nota:'Nota',proyecto:'Proyecto',deporte:'Deporte',vencimiento:'Vencimiento'};
 const REP_N={diario:'todos los días',laborables:'de lunes a viernes',semanal:'cada semana',mensual:'cada mes'};
 const okD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'');const okH=h=>/^\d{1,2}:\d{2}$/.test(h||'');
 const areaKey=x=>{const n=norm(String(x||'').trim());if(!n)return'per';if(A[n])return n;const k=Object.keys(A).find(k=>norm(A[k].n)===n||norm(A[k].n).startsWith(n)||n.startsWith(norm(A[k].n)));return k||''};
@@ -754,6 +760,9 @@ function prepA(a){a.err='';const nm=a.ak==='new'?a.newName:(A[a.ak]||A.per).n,ar
   case'proyecto':a.desc=`${T} · ${esc(a.title)}${okD(a.date)?' · entrega '+fd(a.date).toLowerCase():''}${a.client?' · '+esc(a.client):''}${area}`;if(!a.title)a.err='Falta el nombre';break;
   case'deporte':a.desc=`${T} · ${esc(capS(a.activity)||'Sesión')}${+a.minutes?' · '+(+a.minutes)+' min':''} · ${fd(okD(a.date)?a.date:day(0)).toLowerCase()}`;break;
   case'vencimiento':a.desc=`${T} · ${esc(a.title)} · ${okD(a.date)?'vence el '+fdl(a.date):'sin fecha'}`;if(!a.title)a.err='Falta el documento';else if(!okD(a.date))a.err='Falta la fecha';break;
+  case'apartado':{const ex=areaKey(a.title);a.desc=`${T} · ${esc(a.title)}${a.title&&ex&&ex!=='per'?'<span class="err"> ya existe</span>':''}`;if(!a.title)a.err='Falta el nombre';else if(ex&&ex!=='per')a.err='Ese apartado ya existe';break}
+  case'medicina':a.desc=`${T} · ${esc(a.title)} · todos los días a las ${okH(a.time)?a.time:'08:00'} (con aviso)`;if(!a.title)a.err='Falta el nombre';break;
+  case'habito':a.desc=`${T} · ${esc(a.title)}`;if(!a.title)a.err='Falta el hábito';break;
   case'borrar':case'completar':{const L=a._r=refsOf(a);a.desc=`${T} · ${L.length>3?L.length+' cosas: ':''}${refList(L)||'?'}`;if(!L.length)a.err='No encontré eso en tu app';
     else if(a.type==='completar'&&L.some(x=>!['task','shop','inbox'].includes(x.k)))a.err='Solo puedo marcar como hechas tareas y compras';break}
   case'cambiar':{const x=a._r=refOf(a.ref||(a.refs&&a.refs[0]));const ch=[a.title?'«'+esc(a.title)+'»':'',okD(a.date)?fd(a.date).toLowerCase():'',okH(a.time)?'a las '+a.time:''].filter(Boolean).join(', ');
@@ -777,6 +786,9 @@ function assistSubmit(){if(!AS)return;AS.A.forEach(prepA);const go=AS.A.filter(a
       else if(x.k==='pet')S.pets=S.pets.filter(y=>y.n!==id);else if(x.k==='doc')S.docs=S.docs.filter(y=>y.t+'|'+y.d!==id)};
     const akOf=a=>{if(a.ak!=='new')return a.ak||'per';const ex=areaKey(a.newName);if(ex)return ex;if(newA[a.newName])return newA[a.newName];const k='x'+nid();S.areas[k]={n:a.newName,c:PAL[Object.keys(S.areas).length%PAL.length],i:'grid'};A[k]=S.areas[k];newA[a.newName]=k;made.push(a.newName);return k};
     for(const a of go){n++;const d=okD(a.date)?a.date:day(0),amt=+String(a.amount||'').replace(',','.');
+      if(a.type==='apartado'){if(!areaKey(a.title)||areaKey(a.title)==='per'){const k='x'+nid();S.areas[k]={n:capS(a.title),c:PAL[Object.keys(S.areas).length%PAL.length],i:I[a.icon]?a.icon:'grid'};A[k]=S.areas[k];newA[capS(a.title)]=k;made.push(capS(a.title))}continue}
+      if(a.type==='medicina'){const h=okH(a.time)?a.time.padStart(5,'0'):'08:00';S.health.meds.push({t:a.title,h,f:'Todos los días'});S.alerts.push({id:nid(),t:a.title,a:'salud',rep:'diario',d:day(0),h,on:true});continue}
+      if(a.type==='habito'){S.habits.push({id:nid(),t:a.title,days:[]});continue}
       if(a.type==='borrar'){a._r.forEach(del);continue}
       if(a.type==='completar'){a._r.forEach(x=>{if(x.k==='task'){const t=S.tasks.find(y=>y.id===x.id);if(t)t.done=true}else if(x.k==='shop'){const y=S.shop.find(z=>z.id===x.id);if(y)y.done=true}else del(x)});continue}
       if(a.type==='cambiar'){const x=a._r,nt=String(a.title||'').trim(),nd=okD(a.date)?a.date:'',nh=okH(a.time)?a.time.padStart(5,'0'):'';
@@ -867,7 +879,7 @@ if(f.id==='fses'){const t=fv('s-t'),m=Math.max(5,+fv('s-m')||45);closeSheet();co
 const tick=()=>{const d=new Date();$('#clk').textContent=d.getHours()+':'+pad(d.getMinutes())};tick();setInterval(tick,30000);
 const h0=location.hash.slice(1);V=VIEWS[h0]?h0:'hoy';
 /* ---------- Arranque: sesión, datos en la nube y service worker ---------- */
-const VER="2026-12-07-7";
+const VER="2026-12-07-8";
 const applyRemote=j=>{if(sheetFn){pendingRemote=j;return}try{S=fix(JSON.parse(j));lastSent=j;try{localStorage.setItem(KEY,j)}catch(e){}syncAreas();render()}catch(e){console.warn(e)}};
 const CFG=self.FIREBASE_CONFIG||{};
 const lg=$('#login');let unsub=null,creating=false;
