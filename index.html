@@ -636,9 +636,21 @@ document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#fa
 
 /* ---------- Asistente: reparte lo dictado en tus áreas (Cloudflare Workers AI, gratis) ----------
    Devuelve cambios; tú los revisas y confirmas. Sin internet o sin asistente se usan reglas simples. */
+let REF={};
+function buildRefs(){REF={};const L=[];const put=(code,k,id,t,extra)=>{REF[code]={k,id,t};L.push(`${code} ${extra} ${t}`)};
+  const an=k=>(A[k]||A.per).n;
+  S.tasks.filter(t=>!t.done).sort((a,b)=>(a.d+(a.h||'')).localeCompare(b.d+(b.h||''))).slice(0,120).forEach((t,i)=>{const n=diff(t.d);const lab=!t.h&&n<=0?'[pendiente]':n<0?'[atrasada]':n===0?'[hoy '+t.h+']':'['+t.d+(t.h?' '+t.h:'')+']';const pj=t.p?S.projects.find(p=>p.id===t.p):null;put('T'+(i+1),'task',t.id,t.t,lab+' (tarea, '+an(t.a)+(pj?', proyecto '+pj.n:'')+')')});
+  S.shop.filter(x=>!x.done).slice(0,60).forEach((x,i)=>put('C'+(i+1),'shop',x.id,x.t,'[compras]'));
+  S.inbox.slice(0,40).forEach((x,i)=>put('B'+(i+1),'inbox',x.id,x.t,'[bandeja, '+(x.k||'suelto')+']'));
+  S.alerts.filter(a=>a.rep).slice(0,40).forEach((a,i)=>put('A'+(i+1),'alert',a.id,a.t,'[aviso '+(REP_N[a.rep]||a.rep)+' '+a.h+']'));
+  S.notes.slice(0,40).forEach((x,i)=>put('N'+(i+1),'note',x.id,x.t,'[nota]'));
+  S.projects.forEach((p,i)=>put('P'+(i+1),'proj',p.id,p.n,'[proyecto]'));
+  S.pets.forEach((p,i)=>put('M'+(i+1),'pet',p.n,p.n,'[mascota]'));
+  S.docs.forEach((x,i)=>put('V'+(i+1),'doc',x.t+'|'+x.d,x.t,'[vencimiento '+x.d+']'));
+  return L.join('\n')||'(nada todavía)'}
 function assistContext(){const cal=[];for(let k=0;k<15;k++){const s=day(k);cal.push(`${DIAS[pd(s).getDay()]} ${s}${k===0?' (hoy)':k===1?' (mañana)':''}`)}
   const n=new Date();return{cal:cal.join(', '),today:day(0),weekday:DIAS[n.getDay()],time:pad(n.getHours())+':'+pad(n.getMinutes()),
-    areas:Object.entries(A).map(([k,a])=>`${k} = ${a.n}`).join('; '),cats:Object.keys(S.budget).join(', '),projects:S.projects.map(p=>p.n+(p.client?' (cliente '+p.client+')':'')).join('; ')||'ninguno',pets:S.pets.map(p=>p.n+(p.sp?' ('+p.sp+')':'')).join('; ')||'ninguna'}}
+    areas:Object.entries(A).map(([k,a])=>`${k} = ${a.n}`).join('; '),cats:Object.keys(S.budget).join(', '),projects:S.projects.map(p=>p.n+(p.client?' (cliente '+p.client+')':'')).join('; ')||'ninguno',pets:S.pets.map(p=>p.n+(p.sp?' ('+p.sp+')':'')).join('; ')||'ninguna',items:buildRefs()}}
 function assistPrompt(c){return `Eres el asistente de "Rumbo", la app personal de David (Ecuador) para organizar su vida.
 Conviertes lo que dice en cambios para la app. Responde SOLO con un objeto JSON válido (comillas dobles), sin texto antes ni después:
 {"say":"...","actions":[ ... ]}   ("say" = qué entendiste, máximo 12 palabras en español)
@@ -648,6 +660,8 @@ Hoy es ${c.today} (${c.weekday}), son las ${c.time}. Calendario: ${c.cal}.
 Categorías de gasto: ${c.cats}.
 Proyectos: ${c.projects}.
 Mascotas: ${c.pets}.
+Lo que ya tiene guardado (código, etiqueta, título):
+${c.items}
 Idioma: la persona puede hablar en español, en inglés o mezclando los dos. Entiende ambos y escribe los títulos en el idioma en que lo dijo. "say" siempre en español.
 
 Acciones posibles (usa "" cuando no se dijo algo):
@@ -666,6 +680,9 @@ Acciones posibles (usa "" cuando no se dijo algo):
 11. Vencimiento de documento (vence la matrícula, el seguro, la licencia): {"type":"vencimiento","title":"","date":"YYYY-MM-DD"}
 13. Mascota nueva (agrega a mi mascota, tengo un perro/gato que se llama...): {"type":"mascota","name":"","species":"perro|gato|...","description":"raza, edad, color si lo dijo"}  Una acción por cada mascota.
 14. Cuidado de una mascota (vacuna, baño, desparasitar, veterinario para una mascota registrada): {"type":"cuidado","pet":"nombre","title":"","date":"YYYY-MM-DD"}
+15. Borrar cosas que ya existen (borra, elimina, quita, saca, cancela, ya no, delete, remove): {"type":"borrar","refs":["T3","C1"]}
+16. Marcar como hecho (ya hice, ya compré, ya llamé, listo, terminé, done): {"type":"completar","refs":["T2"]}
+17. Cambiar algo que ya existe (cámbialo, muévelo, pásalo al viernes, ponle a las 5, renombra): {"type":"cambiar","ref":"T3","title":"nuevo título o \"\"","date":"YYYY-MM-DD o \"\"","time":"HH:MM o \"\""}
 12. Duda: {"type":"question","text":"pregunta corta"} solo si falta algo imprescindible.
 
 Reglas:
@@ -677,6 +694,12 @@ Reglas:
 - Números dichos con palabras van en cifras. "15 dólares", "15,50" = 15.5.
 - Títulos cortos, sin "recuérdame", "tengo que" ni muletillas, empezando con mayúscula, con tildes y ñ.
 - Si dice "agrega a mi mascota Tito, es un gato, y a Rey que es un perro" son DOS acciones "mascota". Las especies pueden venir después del nombre ("el uno es un gato, el otro un perro" = en el orden en que los nombró).
+- Borrar, hecho y cambiar SOLO usan códigos de la lista "Lo que ya tiene guardado", copiados tal cual. Busca el más parecido por significado aunque lo diga distinto ("borra lo de las manzanas" = el que tenga manzanas).
+- "Borra los pendientes" / "borra todos los pendientes" = "borrar" con TODOS los códigos marcados [pendiente]. "Borra las compras" / "vacía la lista de compras" = todos los [compras]. "Borra lo de hoy" = los [pendiente] y [hoy ...] de hoy. "Borrar de pendientes X" = solo el pendiente X.
+- "Ya compré X" = "completar" el [compras] X. "Ya hice / ya llamé X" = "completar" la tarea X.
+- Si pide borrar algo que no está en la lista, no lo inventes: usa "question" diciendo que no lo encontraste.
+- "Necesito X": si X es un producto o cosa para comprar (necesito leche, necesito pilas) = "compra"; si es algo por hacer (necesito llamar al contador) = "tarea"; si es algo para recordar a una hora = "aviso".
+- Nunca uses "borrar" si no pidió quitar algo.
 - No inventes cosas que no se dijeron.`}
 async function askAssistant(text){try{const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),20000);
   const r=await fetch(ASSIST_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:ASSIST_MODEL,json:true,max:1400,system:assistPrompt(assistContext()),text}),signal:ac.signal});clearTimeout(tm);
@@ -685,13 +708,17 @@ async function askAssistant(text){try{const ac=new AbortController();const tm=se
   return {actions:Array.isArray(o.actions)?o.actions.slice(0,25):[],say:String(o.say||"")}}catch(_){return null}}
 window.__assist={assistPrompt,assistContext,askAssistant};
 const AREA_T=['tarea','aviso','idea','suelto','nota','proyecto'];
-const TYPE_N={mascota:'Mascota',cuidado:'Cuidado',tarea:'Tarea',aviso:'Aviso',gasto:'Gasto',ingreso:'Ingreso',compra:'Compras',idea:'Idea',suelto:'Suelto',nota:'Nota',proyecto:'Proyecto',deporte:'Deporte',vencimiento:'Vencimiento'};
+const TYPE_N={borrar:'Borrar',completar:'Hecho',cambiar:'Cambiar',mascota:'Mascota',cuidado:'Cuidado',tarea:'Tarea',aviso:'Aviso',gasto:'Gasto',ingreso:'Ingreso',compra:'Compras',idea:'Idea',suelto:'Suelto',nota:'Nota',proyecto:'Proyecto',deporte:'Deporte',vencimiento:'Vencimiento'};
 const REP_N={diario:'todos los días',laborables:'de lunes a viernes',semanal:'cada semana',mensual:'cada mes'};
 const okD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'');const okH=h=>/^\d{1,2}:\d{2}$/.test(h||'');
 const areaKey=x=>{const n=norm(String(x||'').trim());if(!n)return'per';if(A[n])return n;const k=Object.keys(A).find(k=>norm(A[k].n)===n||norm(A[k].n).startsWith(n)||n.startsWith(norm(A[k].n)));return k||''};
 let AS=null;
 const findProj=n=>{n=norm(String(n||'').trim());if(!n)return null;return S.projects.find(p=>norm(p.n)===n)||S.projects.find(p=>norm(p.n).includes(n)||n.includes(norm(p.n)))||null};
 const findPet=n=>{n=norm(String(n||'').trim());return n?S.pets.find(p=>norm(p.n)===n)||null:null};
+const refOf=r=>{r=String(r||'').trim();if(REF[r.toUpperCase()])return REF[r.toUpperCase()];const n=norm(r);if(!n)return null;const v=Object.values(REF);return v.find(x=>norm(x.t)===n)||v.find(x=>norm(x.t).includes(n)||n.includes(norm(x.t)))||null};
+const refsOf=a=>{const L=(Array.isArray(a.refs)?a.refs:[a.refs||a.ref||a.title]).map(refOf).filter(Boolean);const seen=new Set();return L.filter(x=>{const k=x.k+x.id;if(seen.has(k))return false;seen.add(k);return true})};
+const REFK={task:'tarea',shop:'compras',inbox:'bandeja',alert:'aviso',note:'nota',proj:'proyecto',pet:'mascota',doc:'vencimiento'};
+const refList=L=>L.map(x=>esc(x.t)+' <span class="meta">('+REFK[x.k]+')</span>').join(', ');
 const capS=x=>{x=String(x||'').trim();return x?x.charAt(0).toUpperCase()+x.slice(1):x};
 function sheetAssist(actions,say,txt){
   AS={txt,say,A:actions.filter(a=>a&&a.type).map(a=>{a={...a,title:capS(a.title),on:a.type!=='question'};if(AREA_T.includes(a.type)){const k=areaKey(a.area);if(k)a.ak=k;else{a.ak='new';a.newName=capS(a.area)}}return a})};
@@ -715,6 +742,10 @@ function prepA(a){a.err='';const nm=a.ak==='new'?a.newName:(A[a.ak]||A.per).n,ar
   case'proyecto':a.desc=`${T} · ${esc(a.title)}${okD(a.date)?' · entrega '+fd(a.date).toLowerCase():''}${a.client?' · '+esc(a.client):''}${area}`;if(!a.title)a.err='Falta el nombre';break;
   case'deporte':a.desc=`${T} · ${esc(capS(a.activity)||'Sesión')}${+a.minutes?' · '+(+a.minutes)+' min':''} · ${fd(okD(a.date)?a.date:day(0)).toLowerCase()}`;break;
   case'vencimiento':a.desc=`${T} · ${esc(a.title)} · ${okD(a.date)?'vence el '+fdl(a.date):'sin fecha'}`;if(!a.title)a.err='Falta el documento';else if(!okD(a.date))a.err='Falta la fecha';break;
+  case'borrar':case'completar':{const L=a._r=refsOf(a);a.desc=`${T} · ${L.length>3?L.length+' cosas: ':''}${refList(L)||'?'}`;if(!L.length)a.err='No encontré eso en tu app';
+    else if(a.type==='completar'&&L.some(x=>!['task','shop','inbox'].includes(x.k)))a.err='Solo puedo marcar como hechas tareas y compras';break}
+  case'cambiar':{const x=a._r=refOf(a.ref||(a.refs&&a.refs[0]));const ch=[a.title?'«'+esc(a.title)+'»':'',okD(a.date)?fd(a.date).toLowerCase():'',okH(a.time)?'a las '+a.time:''].filter(Boolean).join(', ');
+    a.desc=`${T} · ${x?esc(x.t):'?'} → ${ch||'?'}`;if(!x)a.err='No encontré eso en tu app';else if(!ch)a.err='No sé qué cambiar';else if((okD(a.date)||okH(a.time))&&!['task','alert','proj','doc'].includes(x.k))a.err='Eso no tiene fecha';break}
   case'question':a.desc='💬 '+esc(a.text||'');a.info=true;a.on=false;break;
   default:a.desc=esc(JSON.stringify(a));a.err='No sé hacer esto';a.on=false}}
 function drawAssist(){const al=$('#al');if(!al||!AS)return;AS.A.forEach(prepA);
@@ -724,10 +755,26 @@ function drawAssist(){const al=$('#al');if(!al||!AS)return;AS.A.forEach(prepA);
   ${a.err&&a.on?`<span class="err">${esc(a.err)}</span>`:''}</div>`).join('')||'<div class="arow">No entendí ningún cambio.</div>'}
 function assistSubmit(){if(!AS)return;AS.A.forEach(prepA);const go=AS.A.filter(a=>a.on&&!a.info);if(!go.length){toast('No hay cambios marcados');return}
   const bad=go.find(a=>a.err);if(bad){drawAssist();toast(bad.err);return}
-  const made=[];let n=0;
+  const made=[];let n=0;const prev=JSON.stringify(S);
   commit(null,()=>{const newA={};
+    const sameAl=t=>x=>!x.rep&&x.t===t.t&&x.d===t.d&&x.h===t.h;
+    const del=x=>{const id=x.id;if(x.k==='task'){const t=S.tasks.find(y=>y.id===id);if(t&&t.h)S.alerts=S.alerts.filter(y=>!sameAl(t)(y));S.tasks=S.tasks.filter(y=>y.id!==id)}
+      else if(x.k==='shop')S.shop=S.shop.filter(y=>y.id!==id);else if(x.k==='inbox')S.inbox=S.inbox.filter(y=>y.id!==id);
+      else if(x.k==='alert')S.alerts=S.alerts.filter(y=>y.id!==id);else if(x.k==='note')S.notes=S.notes.filter(y=>y.id!==id);
+      else if(x.k==='proj'){S.projects=S.projects.filter(y=>y.id!==id);S.tasks.forEach(t=>{if(t.p===id)t.p=0})}
+      else if(x.k==='pet')S.pets=S.pets.filter(y=>y.n!==id);else if(x.k==='doc')S.docs=S.docs.filter(y=>y.t+'|'+y.d!==id)};
     const akOf=a=>{if(a.ak!=='new')return a.ak||'per';const ex=areaKey(a.newName);if(ex)return ex;if(newA[a.newName])return newA[a.newName];const k='x'+nid();S.areas[k]={n:a.newName,c:PAL[Object.keys(S.areas).length%PAL.length],i:'grid'};A[k]=S.areas[k];newA[a.newName]=k;made.push(a.newName);return k};
     for(const a of go){n++;const d=okD(a.date)?a.date:day(0),amt=+String(a.amount||'').replace(',','.');
+      if(a.type==='borrar'){a._r.forEach(del);continue}
+      if(a.type==='completar'){a._r.forEach(x=>{if(x.k==='task'){const t=S.tasks.find(y=>y.id===x.id);if(t)t.done=true}else if(x.k==='shop'){const y=S.shop.find(z=>z.id===x.id);if(y)y.done=true}else del(x)});continue}
+      if(a.type==='cambiar'){const x=a._r,nt=String(a.title||'').trim(),nd=okD(a.date)?a.date:'',nh=okH(a.time)?a.time.padStart(5,'0'):'';
+        if(x.k==='task'){const t=S.tasks.find(y=>y.id===x.id);if(t){const al=S.alerts.find(sameAl(t));if(nt)t.t=nt;if(nd)t.d=nd;if(nh)t.h=nh;
+          if(al){al.t=t.t;al.d=t.d;al.h=t.h;al.dw=pd(t.d).getDay();al.dm=pd(t.d).getDate()}else if(nh)S.alerts.push({id:nid(),t:t.t,a:t.a,rep:'',d:t.d,dw:pd(t.d).getDay(),dm:pd(t.d).getDate(),h:t.h,on:true})}}
+        else if(x.k==='alert'){const y=S.alerts.find(z=>z.id===x.id);if(y){if(nt)y.t=nt;if(nh)y.h=nh;if(nd){y.d=nd;y.dw=pd(nd).getDay();y.dm=pd(nd).getDate()}}}
+        else if(x.k==='proj'){const p=S.projects.find(z=>z.id===x.id);if(p){if(nt)p.n=nt;if(nd)p.d=nd}}
+        else if(x.k==='doc'){const y=S.docs.find(z=>z.t+'|'+z.d===x.id);if(y){if(nt)y.t=nt;if(nd)y.d=nd}}
+        else if(x.k==='pet'){const p=S.pets.find(z=>z.n===x.id);if(p&&nt)p.n=nt}
+        else{const L=x.k==='shop'?S.shop:x.k==='inbox'?S.inbox:S.notes;const y=L.find(z=>z.id===x.id);if(y&&nt)y.t=nt}continue}
       if(a.type==='mascota'){if(!findPet(a.name))S.pets.push({n:capS(a.name),sp:String(a.species||'').toLowerCase(),e:capS(a.description||''),peso:'',food:0,cares:[]});continue}
       if(a.type==='cuidado'){const p=findPet(a.pet);(p.cares=p.cares||[]).push({t:a.title,d:a.date});continue}
       if(a.type==='tarea'){let k=akOf(a);const h=okH(a.time)?a.time.padStart(5,'0'):'';let p=a.project?findProj(a.project):null;
@@ -743,7 +790,7 @@ function assistSubmit(){if(!AS)return;AS.A.forEach(prepA);const go=AS.A.filter(a
       else if(a.type==='proyecto')S.projects.push({id:nid(),n:a.title,a:akOf(a),client:a.client||'',d:okD(a.date)?a.date:''});
       else if(a.type==='deporte'){S.sport.ses.unshift({t:cap(a.activity||'Sesión'),d,m:(+a.minutes||45)+' min'});if(!S.sport.hist.includes(d))S.sport.hist.push(d)}
       else if(a.type==='vencimiento')S.docs.push({t:a.title,d:a.date})}});
-  AS=null;closeSheet();syncAreas();render();toast(`Listo: ${n} cambio${n===1?'':'s'} guardado${n===1?'':'s'}${made.length?` · categoría nueva: ${made.join(', ')}`:''}`)}
+  AS=null;closeSheet();syncAreas();render();toast(`Listo: ${n} cambio${n===1?'':'s'} guardado${n===1?'':'s'}${made.length?` · categoría nueva: ${made.join(', ')}`:''}`,()=>{S=JSON.parse(prev);save();syncAreas();render()})}
 
 const dev=$('#dev');
 dev.addEventListener('click',e=>{const b=e.target.closest('button,[data-close]');if(!b||!dev.contains(b))return;const d=b.dataset;
@@ -797,7 +844,7 @@ if(f.id==='fses'){const t=fv('s-t'),m=Math.max(5,+fv('s-m')||45);closeSheet();co
 const tick=()=>{const d=new Date();$('#clk').textContent=d.getHours()+':'+pad(d.getMinutes())};tick();setInterval(tick,30000);
 const h0=location.hash.slice(1);V=VIEWS[h0]?h0:'hoy';
 /* ---------- Arranque: sesión, datos en la nube y service worker ---------- */
-const VER="2026-12-07-4";
+const VER="2026-12-07-5";
 const applyRemote=j=>{if(sheetFn){pendingRemote=j;return}try{S=fix(JSON.parse(j));lastSent=j;try{localStorage.setItem(KEY,j)}catch(e){}syncAreas();render()}catch(e){console.warn(e)}};
 const CFG=self.FIREBASE_CONFIG||{};
 const lg=$('#login');let unsub=null,creating=false;
