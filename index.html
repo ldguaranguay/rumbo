@@ -141,6 +141,8 @@ h2 button{font-size:15px;font-weight:400;color:var(--acc)}
 .dh{font-size:13px;font-weight:600;color:var(--sub);padding:10px 14px 2px;text-transform:capitalize}
 .ptr{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;height:0;overflow:hidden;color:var(--sub);font-size:13px;transition:height .2s}
 .rt[data-item]{cursor:pointer}
+.fin{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px 16px;text-align:left;width:100%;margin-top:12px}.fin>div{display:grid;gap:2px;min-width:0}.fin b{font-size:22px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fin .fr{border-left:.5px solid var(--sep,light-dark(#d1d1d6,#38383a));padding-left:12px}.fin .fr b{font-size:17px}
+.sumrow{display:flex;align-items:center;gap:12px;padding:12px 14px;width:100%;text-align:left;margin-top:12px}.row.more{justify-content:center}
 .mtile{display:grid;gap:2px;text-align:left;padding:8px 10px;border-radius:12px;background:light-dark(#f2f2f7,#2c2c2e)}
 .row.swp{position:relative;overflow:hidden}.row.swp::after{content:'Eliminar';position:absolute;right:18px;top:50%;transform:translateY(-50%);color:#fff;font-weight:600;font-size:15px}
 .ptr svg{width:22px;height:22px;transition:transform .2s}
@@ -343,20 +345,23 @@ return{svg:`<svg viewBox="0 0 200 200" aria-hidden="true" style="animation-delay
 const monday=()=>{const d=new Date(T0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d};
 const weekSes=()=>{const m=ymd(monday());return S.sport.hist.filter(d=>d>=m&&d<=day(0)).length};
 
-const vHoy=()=>{const r=ring(),d=new Date(),td=S.tasks.filter(t=>t.d===day(0)),tdn=td.filter(t=>t.done).length;
-const spent=-sum(S.tx.filter(x=>x.m<0&&diff(x.d)>=-29)),na=nextAl();
+const vHoy=()=>{const r=ring(),d=new Date(),td=S.tasks.filter(t=>t.d===day(0)),tdn=td.filter(t=>t.done).length,na=nextAl();
 const timed=[...td.filter(t=>t.h).map(t=>({h:t.h,x:timedRow(t)})),...alertsOn(day(0)).map(a=>({h:a.h,x:alertRow(a)}))].sort((x,y)=>x.h.localeCompare(y.h));
-const loose=S.tasks.filter(t=>!t.done&&!t.h&&diff(t.d)<=0).sort(byD);
-const act=S.projects.filter(p=>prog(p).pc<100);
+const loose=S.tasks.filter(t=>!t.done&&!t.h&&diff(t.d)<=0).sort(byD),act=S.projects.filter(p=>prog(p).pc<100),shop=S.shop.filter(x=>!x.done),low=(S.stock||[]).filter(x=>stockInfo(x).pct<=20);
+const M=S.money,has=v=>v!==null&&v!==undefined&&v!=='',hasM=has(M.bank)||has(M.cash)||has(M.own),tot=['bank','cash','own'].reduce((s,k)=>s+(has(M[k])?+M[k]:0),0);
+const mk=mkey(),tdd=+day(0).slice(8,10),nb=(S.bills||[]).filter(b=>!(b.paid||{})[mk]).sort((x,y)=>x.day-y.day)[0];
+const spentM=-sum(S.tx.filter(x=>x.m<0&&x.d.slice(0,7)===mk)),bud=Object.values(S.budget).reduce((s,v)=>s+(+v||0),0);
+const fin=`<button class="card fin" data-go="finanzas"><div class="fl"><small class="meta">${hasM?'Tu dinero':'Gastado este mes'}</small><b>${hasM?money(tot):money(spentM,0)}</b><small class="meta">${hasM?['bank','cash'].filter(k=>has(M[k])).map(k=>cap(bucketN[k])+' '+money(+M[k],0)).join(' · '):'de '+money(bud,0)+' de presupuesto'}</small></div>
+  <div class="fr">${nb?`<small class="meta">Próximo pago</small><b>${esc(nb.t)}</b><small class="meta">${money(nb.amt,0)} · ${nb.day===tdd?'hoy':'el '+nb.day}${nb.debit?' · débito':''}</small>`:hasM?`<small class="meta">Gastado este mes</small><b>${money(spentM,0)}</b><small class="meta">de ${money(bud,0)}</small>`:`<small class="meta">Dile al micrófono</small><b style="font-size:15px;font-weight:600">"tengo 500 en el banco"</b>`}</div></button>`;
+const hoyRows=[...timed.map(x=>x.x),...loose.slice(0,5).map(t=>taskRow(t,true))];
 return head('Hoy',{kick:`${DIAS[d.getDay()]}, ${d.getDate()} de ${MES[d.getMonth()]}`,bell:1,plus:'tarea'})+
-`<div class="card"><div class="wk"><div class="ring" data-ga="@agenda" style="cursor:pointer">${r.svg}<div class="c"><b>${r.pct}%</b><span>de tu semana</span></div></div><div class="st"><div data-ga="@agenda"><small>Tareas de hoy</small><b>${tdn} de ${td.length}</b></div><div data-ga="@finanzas"><small>Gastado, 30 días</small><b>${money(spent,0)}</b></div><div data-ga="@bandeja"><small>Sueltos en bandeja</small><b>${S.inbox.length}</b></div><div data-ga="@alertas"><small>Próximo aviso</small><b>${na?(diff(ymd(na.w))===0?'':fd(ymd(na.w))+' ')+pad(na.w.getHours())+':'+pad(na.w.getMinutes()):'—'}</b></div></div></div><div class="lg">${r.ks.map(k=>`<span data-ga="${k}"><i class="dot" style="--c:${A[k].c}"></i>${A[k].n} ${r.by[k].d}/${r.by[k].n}</span>`).join('')}</div></div>
-<h2>Agenda de hoy <button data-go="agenda">Semana</button></h2><div class="card tl">${timed.map(x=>x.x).join('')||empty('Nada con hora hoy')}</div>
-<h2>Pendientes</h2><div class="card">${loose.map(t=>taskRow(t,true)).join('')||empty('Todo al día')}</div>
-${(S.stock||[]).filter(x=>stockInfo(x).pct<=20).length?`<h2>Se está acabando</h2><div class="card">${S.stock.filter(x=>stockInfo(x).pct<=20).map(stockBar).join('')}</div>`:''}
-<h2>Por comprar <button data-go="casa">Ver lista</button></h2><div class="card">${S.shop.filter(x=>!x.done).map(x=>`<div class="row"><button class="ck" style="--c:${ar(x.a).c}" data-shop="${x.id}" aria-label="Marcar comprado">${ic('check')}</button><div class="rt" data-item="shop:${x.id}"><b>${esc(x.t)}</b></div></div>`).join('')||empty('Nada por comprar')}</div>
-<h2>Proyectos activos <button data-go="proyectos">Ver todos</button></h2><div class="hs">${act.map(projCard).join('')}</div>
-<h2>Próximamente <button data-go="agenda">Agenda</button></h2>${upList(upcoming(),6)}
-<h2>Bandeja <button data-go="bandeja">Ordenar</button></h2><div class="card">${S.inbox.slice(0,3).map(x=>`<button class="row" data-go="bandeja"><span class="sq" style="--c:${ar(x.a).c}">${ic(x.k==='idea'?'spark':ar(x.a).i)}</span><div class="rt" data-item="inbox:${x.id}"><b>${esc(x.t)}</b><small>${x.k==='idea'?'Idea':'Suelto'} · ${inDays(x.d)}</small></div></button>`).join('')||empty('Nada suelto')}</div>`};
+`<div class="card"><div class="wk"><div class="ring" data-ga="@agenda" style="cursor:pointer">${r.svg}<div class="c"><b>${r.pct}%</b><span>de tu semana</span></div></div><div class="st"><div data-ga="@agenda"><small>Tareas de hoy</small><b>${tdn} de ${td.length}</b></div><div data-ga="@alertas"><small>Próximo aviso</small><b>${na?(diff(ymd(na.w))===0?'':fd(ymd(na.w))+' ')+pad(na.w.getHours())+':'+pad(na.w.getMinutes()):'—'}</b></div><div data-ga="@bandeja"><small>En bandeja</small><b>${S.inbox.length}</b></div></div></div><div class="lg">${r.ks.map(k=>`<span data-ga="${k}"><i class="dot" style="--c:${A[k].c}"></i>${A[k].n}</span>`).join('')}</div></div>
+${fin}
+<h2>Para hoy <button data-go="agenda">Agenda</button></h2><div class="card">${hoyRows.join('')||empty('Todo al día')}${loose.length>5?`<button class="row more" data-go="agenda"><div class="rt"><small>Ver ${loose.length-5} pendiente${loose.length-5===1?'':'s'} más</small></div></button>`:''}</div>
+${low.length?`<h2>Se está acabando</h2><div class="card">${low.map(stockBar).join('')}</div>`:''}
+${shop.length?`<button class="card sumrow" data-go="casa"><span class="sq" style="--c:${A.casa.c}">${ic('cart')}</span><div class="rt"><b>Por comprar</b><small>${esc(shop.slice(0,3).map(x=>x.t).join(', '))}${shop.length>3?` y ${shop.length-3} más`:''}</small></div><svg class="i chev" viewBox="0 0 24 24">${I.chev}</svg></button>`:''}
+${act.length?`<h2>Proyectos <button data-go="proyectos">Ver todos</button></h2><div class="hs">${act.map(projCard).join('')}</div>`:''}
+<h2>Próximamente <button data-go="agenda">Agenda</button></h2>${upList(upcoming(),3)}`};
 
 const vProy=()=>{const ks=['all',...new Set(S.projects.map(p=>p.a))];const ps=S.projects.filter(p=>flt==='all'||p.a===flt);
 return head('Proyectos',{plus:'proyecto'})+`<div class="chips">${ks.map(k=>`<button class="chip${flt===k?' on':''}" data-flt="${k}">${k==='all'?'Todos':ar(k).n}</button>`).join('')}</div><div class="pl">${ps.map(projCard).join('')||'<div class="card">'+empty('Sin proyectos en esta área')+'</div>'}</div>`};
@@ -1002,7 +1007,7 @@ if(f.id==='fses'){const t=fv('s-t'),m=Math.max(5,+fv('s-m')||45);closeSheet();co
 const tick=()=>{const d=new Date();$('#clk').textContent=d.getHours()+':'+pad(d.getMinutes())};tick();setInterval(tick,30000);
 const h0=location.hash.slice(1);V=VIEWS[h0]?h0:'hoy';
 /* ---------- Arranque: sesión, datos en la nube y service worker ---------- */
-const VER="2026-12-07-19";
+const VER="2026-12-07-20";
 const applyRemote=j=>{if(sheetFn){pendingRemote=j;return}try{S=fix(JSON.parse(j));lastSent=j;try{localStorage.setItem(KEY,j)}catch(e){}syncAreas();render()}catch(e){console.warn(e)}};
 const CFG=self.FIREBASE_CONFIG||{};
 const lg=$('#login');let unsub=null,creating=false;
