@@ -27,3 +27,6 @@ El dictado y el asistente usan el mismo Worker de Bodegas (`asistente-carniceros
 
 - **iPhone (Safari):** abrir el enlace → Compartir → *Añadir a pantalla de inicio*. Los avisos push en iPhone solo funcionan desde la app instalada.
 - **Android (Chrome):** abrir el enlace → menú ⋮ → *Instalar app*.
+
+## Qué entiende el asistente
+Agregar tareas, avisos, gastos, ingresos, compras, ideas, notas, proyectos, mascotas, cuidados, medicamentos, hábitos y apartados nuevos; y también borrar, marcar como hecho o cambiar lo que ya existe ("borra los pendientes", "ya compré la leche", "pasa la reunión al jueves").
