@@ -315,7 +315,7 @@ const repOn=(a,s)=>{if(!a.on)return false;const d=pd(s),w=d.getDay();switch(a.re
 const when=a=>a.rep==='diario'?`Todos los días · ${a.h}`:a.rep==='laborables'?`Lunes a viernes · ${a.h}`:a.rep==='domingo'?`Domingos · ${a.h}`:a.rep==='semanal'?`Cada ${DIAS[wdOf(a)]} · ${a.h}`:a.rep==='mensual'?`Cada mes, el día ${dmOf(a)} · ${a.h}`:`${fd(a.d)} · ${a.h}${+a.antes?` · y ${a.antes} día${+a.antes>1?'s':''} antes`:''}`;
 const occ=a=>{const[h,m]=(a.h||'09:00').split(':').map(Number),now=new Date();for(let o=0;o<63;o++){const s=day(o);if(!repOn(a,s))continue;const x=pd(s);x.setHours(h,m);if(x>=now)return x}return null};
 const nextAl=()=>S.alerts.filter(a=>a.on).map(a=>({a,w:occ(a)})).filter(x=>x.w).sort((x,y)=>x.w-y.w)[0];
-const alertsOn=s=>S.alerts.filter(a=>repOn(a,s));
+const alertsOn=s=>S.alerts.filter(a=>repOn(a,s)&&!S.tasks.some(t=>t.d===s&&t.t===a.t&&t.h===a.h));
 const prog=p=>{const ts=S.tasks.filter(t=>t.p===p.id),d=ts.filter(t=>t.done).length;return{ts,d,n:ts.length,pc:ts.length?Math.round(d/ts.length*100):0}};
 const projCard=p=>{const a=ar(p.a),g=prog(p);const nx=g.ts.filter(t=>!t.done).sort(byD)[0];return `<button class="pc" data-proj="${p.id}" style="--c:${a.c}"><span class="top"><span class="sq">${ic(a.i)}</span><span class="meta">${a.n}</span><span class="meta" style="margin-left:auto;font-weight:600">${g.pc}%</span></span><h3>${esc(p.n)}</h3><span class="pb"><i style="width:${g.pc}%"></i></span><span class="meta">${nx?'Sigue: '+esc(nx.t):'Sin pendientes'}</span><span class="meta">${g.d} de ${g.n} tareas · ${p.d?(diff(p.d)>=0?'entrega '+inDays(p.d):'vencido'):'sin fecha'}</span></button>`};
 const ring=()=>{const ws=S.tasks.filter(t=>{const n=diff(t.d);return(n>=-3&&n<=3)||(!t.done&&n<-3)});const by={};ws.forEach(t=>{by[t.a]=by[t.a]||{n:0,d:0};by[t.a].n++;if(t.done)by[t.a].d++});
@@ -654,8 +654,8 @@ const REP_N={diario:'todos los días',laborables:'de lunes a viernes',semanal:'c
 const okD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'');const okH=h=>/^\d{1,2}:\d{2}$/.test(h||'');
 const areaKey=x=>{const n=norm(String(x||'').trim());if(!n)return'per';if(A[n])return n;const k=Object.keys(A).find(k=>norm(A[k].n)===n||norm(A[k].n).startsWith(n)||n.startsWith(norm(A[k].n)));return k||''};
 let AS=null;
+const capS=x=>{x=String(x||'').trim();return x?x.charAt(0).toUpperCase()+x.slice(1):x};
 function sheetAssist(actions,say,txt){
-  const capS=x=>{x=String(x||'').trim();return x?x.charAt(0).toUpperCase()+x.slice(1):x};
   AS={txt,say,A:actions.filter(a=>a&&a.type).map(a=>{a={...a,title:capS(a.title),on:a.type!=='question'};if(AREA_T.includes(a.type)){const k=areaKey(a.area);if(k)a.ak=k;else{a.ak='new';a.newName=capS(a.area)}}return a})};
   showSheet(()=>({t:'Esto entendí',h:`<form id="fassist"><p class="meta" style="margin:0 2px 6px">“${esc(txt)}”</p>${say?`<p style="margin:0 2px 12px">${esc(say)}</p>`:''}<div id="al" style="display:grid;gap:10px"></div>
   <p class="meta" style="margin:12px 2px">Revisa y quita la marca a lo que no quieras. Nada se guarda hasta que confirmes.</p><button class="btn" id="ago">Confirmar y guardar</button></form>`}),true);
@@ -752,7 +752,7 @@ if(f.id==='fses'){const t=fv('s-t'),m=Math.max(5,+fv('s-m')||45);closeSheet();co
 const tick=()=>{const d=new Date();$('#clk').textContent=d.getHours()+':'+pad(d.getMinutes())};tick();setInterval(tick,30000);
 const h0=location.hash.slice(1);V=VIEWS[h0]?h0:'hoy';
 /* ---------- Arranque: sesión, datos en la nube y service worker ---------- */
-const VER="2026-12-07-2";
+const VER="2026-12-07-3";
 const applyRemote=j=>{if(sheetFn){pendingRemote=j;return}try{S=fix(JSON.parse(j));lastSent=j;try{localStorage.setItem(KEY,j)}catch(e){}syncAreas();render()}catch(e){console.warn(e)}};
 const CFG=self.FIREBASE_CONFIG||{};
 const lg=$('#login');let unsub=null,creating=false;
