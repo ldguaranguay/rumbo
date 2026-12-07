@@ -705,7 +705,7 @@ Reglas:
 - Separa todo lo que diga: puede haber muchas acciones en una frase. Una acción por cosa.
 - "area": usa la CLAVE del área que mejor encaje (por ejemplo veterinario → mas, boda o sesión de fotos → foto, gimnasio → dep, contador o banco → fin, bodega o congeladores → carn).
   Si dice "en la categoría/área/lista X" y X no existe, escribe el nombre nuevo X (sin clave) y la app la crea. Si es un tema claro que no encaja en ninguna (moto, universidad, viaje), escribe un nombre nuevo corto. Si no sabes, usa per.
-- Fechas con el calendario de arriba: mañana, pasado mañana, "el miércoles" = el próximo miércoles, en 3 días, el 15. Sin fecha en una tarea: hoy.
+- Fechas con el calendario de arriba: mañana, pasado mañana, "el miércoles" = el próximo miércoles, en 3 días. "El 15" / "para el 20" = ese día de ESTE mes si todavía no pasa; si ya pasó, del mes siguiente. Sin fecha en una tarea: hoy.
 - Horas: "a las 4 de la tarde" = 16:00; "a las 8 de la noche" = 20:00; "a las 7" sin más = 07:00 si es de 6 a 11, si no la más lógica. En un aviso sin hora usa 09:00.
 - Números dichos con palabras van en cifras. "15 dólares", "15,50" = 15.5.
 - Títulos cortos, sin "recuérdame", "tengo que" ni muletillas, empezando con mayúscula, con tildes y ñ.
@@ -879,7 +879,7 @@ if(f.id==='fses'){const t=fv('s-t'),m=Math.max(5,+fv('s-m')||45);closeSheet();co
 const tick=()=>{const d=new Date();$('#clk').textContent=d.getHours()+':'+pad(d.getMinutes())};tick();setInterval(tick,30000);
 const h0=location.hash.slice(1);V=VIEWS[h0]?h0:'hoy';
 /* ---------- Arranque: sesión, datos en la nube y service worker ---------- */
-const VER="2026-12-07-8";
+const VER="2026-12-07-9";
 const applyRemote=j=>{if(sheetFn){pendingRemote=j;return}try{S=fix(JSON.parse(j));lastSent=j;try{localStorage.setItem(KEY,j)}catch(e){}syncAreas();render()}catch(e){console.warn(e)}};
 const CFG=self.FIREBASE_CONFIG||{};
 const lg=$('#login');let unsub=null,creating=false;
