@@ -415,7 +415,8 @@ const sumCard=`<div class="card pad"><div class="meta">${cap(MES[+mk.slice(5,7)-
   ${line('Gastado este mes',money(-spent),'')}
   <div class="sline tot"><span>Te quedará a fin de mes${porR+cobT>0?`<small class="meta">Si te dan lo que falta: ${money(bal+porR+cobT)}</small>`:''}</span><b style="color:${bal<0?'var(--red)':'var(--ink)'}">${hasT?money(bal):'—'}</b></div>
   <div class="meta" style="margin-top:4px">Lo que tienes menos los pagos programados que faltan. Cada gasto que anotes lo baja.</div></div>`;
-const moneyCard=sumCard+`<div class="card pad" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>Tu dinero</b><button class="mb" data-gen="saldo">Actualizar</button></div>
+const fx=toFix(),fixCard=fx.length?`<h2>Revisa lo que dictaste antes</h2><p class="meta" style="margin:-4px 4px 8px">Antes todo lo que dictabas como ganado se sumaba a tu dinero. Toca cada uno y dime qué fue.</p><div class="card">${fx.map(x=>`<button class="row" data-fix="${x.id}"><span class="sq" style="--c:#ff9f0a">${ic('money')}</span><div class="rt"><b>${esc(x.t)}</b><small>${fd(x.d)}${txBucket(x)?' · sumado a '+bucketN[txBucket(x)]:''}</small></div><span class="amt pos">${money(x.m)}</span></button>`).join('')}</div>`:'';
+const moneyCard=fixCard+sumCard+`<div class="card pad" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>Tu dinero</b><button class="mb" data-gen="saldo">Actualizar</button></div>
   ${has(M.bank)||has(M.cash)||has(M.own)?`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px">${['bank','cash','own'].map(k=>`<button class="mtile" data-bucket="${k}"><small class="meta">${cap(bucketN[k])}</small><b>${has(M[k])?money(+M[k]):'—'}</b><small class="meta" style="color:var(--acc)">Ver detalle</small></button>`).join('')}</div>
   ${pendD&&has(M.bank)?`<div class="meta" style="margin-top:10px">Faltan débitos por ${money(pendD)} este mes · te quedará <b style="color:${M.bank-pendD<0?'var(--red)':'var(--ink)'}">${money(M.bank-pendD)}</b> en el banco</div>`:''}
   ${pendO?`<div class="meta" style="margin-top:4px">Otros pagos pendientes del mes: ${money(pendO)}</div>`:''}<div class="meta" style="margin-top:4px">Actualizado ${M.at?inDays(M.at):'—'}</div>`
@@ -496,7 +497,7 @@ const setMoney=(k,v,t)=>{S.money[k]=+v;S.money.at=day(0);mlogAdd(k,t||'Saldo act
 const payBill=(b,from)=>{const k=mkey();if((b.paid||{})[k])return false;(b.paid=b.paid||{})[k]=day(0);const src=from||(b.debit?'bank':'');moveMoney(src,-Math.abs(b.amt),b.t+(b.debit?' (débito)':''));S.tx.push({id:nid(),d:day(0),t:b.t+(b.debit?' (débito)':''),m:-Math.abs(b.amt),c:S.budget[b.c]!==undefined?b.c:'servicios'});logAdd('fin',`Pagado: ${b.t} ${money(b.amt)}${src?' desde '+bucketN[src]:''}`);return true};
 const tickMoney=()=>{let ch=false;const td=+day(0).slice(8,10);for(const b of S.bills||[])if(b.debit&&+b.day<=td&&!(b.paid||{})[mkey()]){payBill(b);ch=true}if(ch)save()};
 /* Utilidad del negocio: cada mes le dicen cuánto le toca (por recibir) y se lo entregan en abonos (recibido). */
-const r2=n=>Math.round(n*100)/100,okMes=m=>/^\d{4}-\d{2}$/.test(m||'');
+const numV=v=>{const t=String(v??'').replace(/[\s$]/g,'');return +(/,\d{1,2}$/.test(t)?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,''))},r2=n=>Math.round(n*100)/100,okMes=m=>/^\d{4}-\d{2}$/.test(m||'');
 const MESL=m=>{const[y,mm]=String(m).split('-');return cap(MES[+mm-1]||'')+(y!==day(0).slice(0,4)?' '+y:'')};
 const VIA=['Efectivo','Transferencia','Depósito','Cheque','Otro'];
 const viaOf=w=>{const n=norm(String(w||''));return /efectivo|cash|billete|mano/.test(n)?'Efectivo':/transf|banca|app|wire/.test(n)?'Transferencia':/deposit/.test(n)?'Depósito':/cheque/.test(n)?'Cheque':n?capS(w):'Otro'};
@@ -523,6 +524,24 @@ const cobSheet=id=>()=>{const c=(S.cobros||[]).find(x=>x.id===id);if(!c)return{t
   <h2>Registrar un pago</h2><form id="fcab" data-id="${c.id}"><div class="two"><div class="fld"><label for="ca-v">Monto</label><input class="in" id="ca-v" inputmode="decimal" placeholder="0,00" required></div><div class="fld"><label for="ca-w">Dónde lo tienes</label><select class="in" id="ca-w"><option value="cash">Efectivo</option><option value="bank">Banco</option></select></div></div><button class="btn">Registrar pago</button></form>
   <h2>Pagos</h2><div class="card">${c.abonos.slice().reverse().map(a=>`<div class="row"><div class="rt"><b>${money(a.m)}</b><small>${a.b?cap(bucketN[a.b]):'—'} · ${fd(a.d)}</small></div><button class="mb" style="color:var(--red)" data-delcab="${c.id}|${a.id}">Quitar</button></div>`).join('')||empty('Todavía no te paga nada')}</div>
   <button type="button" class="btn g" style="margin-top:16px;color:var(--red)" data-delcob="${c.id}">Eliminar esta deuda</button>`}};
+/* Ingresos dictados antes de que existiera "lo ganado": se pueden pasar a por recibir o a abono. */
+const FIX_CUT=1796820600000;
+const linkedTx=()=>{const L=new Set();(S.util||[]).forEach(u=>u.abonos.forEach(a=>L.add(a.tx)));(S.cobros||[]).forEach(c=>c.abonos.forEach(a=>L.add(a.tx)));return L};
+const toFix=()=>{const L=linkedTx();return S.tx.filter(x=>x.m>0&&x.c==='ingreso'&&!x.ok&&x.id<FIX_CUT&&!L.has(x.id)&&diff(x.d)>=-45)};
+const txBucket=x=>{const e=(S.mlog||[]).find(y=>y.t===x.t&&+y.m===+x.m&&(y.set===null||y.set===undefined)&&['bank','cash','own'].includes(y.k));return e?e.k:''};
+const fixIncome=(id,as,wb)=>{const x=S.tx.find(y=>y.id===id);if(!x)return'';const b=txBucket(x),m=x.d.slice(0,7);
+  if(as==='ganado'){S.tx=S.tx.filter(y=>y!==x);if(b)moveMoney(b,-x.m,'Corregido: era lo que ganaste, no lo tenías');const u=utilOf(m,true);u.total=!u.total?x.m:u.total===x.m?u.total:r2(u.total+x.m);logAdd('fin',`Corregido: ${money(x.m)} pasó a ganado por recibir`);
+    return b?`Listo: ${money(x.m)} pasó a "por recibir" y lo saqué de tu ${bucketN[b]}.`:`Listo: ${money(x.m)} pasó a "por recibir". Ese monto no estaba sumado como movimiento; si tu saldo no cuadra, pon el saldo exacto.`}
+  if(as==='recibido'){const nb=wb||b||'cash';if(b&&b!==nb){moveMoney(b,-x.m,'Corregido: estaba en '+bucketN[b]);moveMoney(nb,x.m,'Corregido: lo tienes en '+bucketN[nb])}
+    const u=utilOf(m,true),v=nb==='cash'?'Efectivo':'Transferencia';u.abonos.push({id:nid(),d:x.d,m:x.m,via:v,tx:x.id,b:nb});x.t=`Utilidad de ${MESL(m).toLowerCase()} · ${v.toLowerCase()}`;logAdd('fin',`Corregido: ${money(x.m)} es lo que te dieron de lo ganado`);
+    return `Listo: ${money(x.m)} quedó como lo que ya te dieron, en ${bucketN[nb]}.`}
+  x.ok=true;return 'Listo, queda como está.'};
+const fixSheet=id=>()=>{const x=S.tx.find(y=>y.id===id);if(!x)return{t:'Ya está',h:'<p class="meta">Ya lo arreglaste.</p>'};const b=txBucket(x);
+  return{t:'¿Qué fue esto?',h:`<div class="card pad"><b>${esc(x.t)}</b><div class="big">${money(x.m)}</div><div class="meta">${fd(x.d)}${b?' · se sumó a tu '+bucketN[b]:''}</div></div>
+  <div style="display:grid;gap:8px;margin-top:14px"><button class="btn" data-fixinc="${id}|ganado">Es lo que gané, aún no me lo dan</button>
+  <button class="btn g" data-fixinc="${id}|recibido|cash">Me lo dieron de lo ganado, en efectivo</button>
+  <button class="btn g" data-fixinc="${id}|recibido|bank">Me lo dieron de lo ganado, en el banco</button>
+  <button class="btn g" data-fixinc="${id}|ok">Está bien así</button></div>`}};
 const utilBox=u=>{const rec=utilRec(u),p=utilPend(u),pc=u.total?Math.min(100,Math.round(rec/u.total*100)):0,last=u.abonos[u.abonos.length-1],extra=r2(rec-u.total);
   return `<div class="ugrid"><div><small class="meta">Recibido</small><b style="color:var(--grn)">${money(rec)}</b></div><div><small class="meta">Por recibir</small><b style="color:${p>0?'var(--org)':'var(--ink)'}">${money(p)}</b></div></div>
   <div class="pb" style="height:10px;margin-top:10px;--c:#34c759"><i style="width:${pc}%"></i></div>
@@ -643,10 +662,10 @@ let genPi=0;
 const GEN={
  pet:{t:'Mascota',msg:'Mascota añadida',f:[['n','Nombre','text','Ej. Rey'],['sp','Especie','text','Ej. perro, gato'],['e','Descripción','text','Ej. Mestizo · 4 años'],['peso','Peso','text','Ej. 14 kg']],save:v=>{if(v.n)S.pets.push({n:cap(v.n),sp:v.sp,e:v.e,peso:v.peso,food:0,cares:[]})}},
  care:{t:'Nuevo cuidado',msg:'Cuidado guardado',f:[['t','Qué','text','Ej. Vacuna antirrábica'],['d','Fecha','date','']],save:v=>{const p=S.pets[genPi]||S.pets[0];if(p&&v.t&&v.d)(p.cares=p.cares||[]).push({t:cap(v.t),d:v.d})}},
- budget:{t:'Topes del mes',msg:'Presupuesto guardado',get f(){return Object.entries(S.budget).map(([k,v])=>[k,cap(k),'number',String(v)])},save:v=>{for(const k in v)if(v[k]!==''&&!isNaN(+v[k]))S.budget[k]=+v[k]}},
- saldo:{t:'Tu dinero',msg:'Saldos actualizados',f:[['bank','En el banco','number',''],['cash','En efectivo','number',''],['own','Separado para ti','number','']],save:v=>{for(const k of['bank','cash','own'])if(v[k]!=='')setMoney(k,String(v[k]).replace(',','.'));logAdd('fin','Saldos actualizados')}},
- cobro:{t:'Alguien te debe',msg:'Guardado en Te deben',f:[['who','Quién','text','Ej. Juan'],['amt','Cuánto','number','200'],['t','Por qué','text','Ej. préstamo']],save:v=>{if(v.who&&+v.amt>0)addCobro(v.who,v.amt,v.t)}},
- bill:{t:'Pago fijo mensual',msg:'Pago fijo guardado',f:[['t','Qué pagas','text','Ej. Arriendo'],['amt','Monto','number','300'],['day','Día del mes','number','5'],['debit','¿Débito automático? (sí/no)','text','sí']],save:v=>{if(v.t)addBill({title:v.t,amount:v.amt,day:v.day,debit:/^s/i.test(v.debit)})}},
+ budget:{t:'Topes del mes',msg:'Presupuesto guardado',get f(){return Object.entries(S.budget).map(([k,v])=>[k,cap(k),'number',String(v)])},save:v=>{for(const k in v)if(v[k]!==''&&!isNaN(numV(v[k])))S.budget[k]=numV(v[k])}},
+ saldo:{t:'Tu dinero',msg:'Saldos actualizados',f:[['bank','En el banco','number',''],['cash','En efectivo','number',''],['own','Separado para ti','number','']],save:v=>{for(const k of['bank','cash','own'])if(v[k]!==''&&!isNaN(numV(v[k])))setMoney(k,numV(v[k]));logAdd('fin','Saldos actualizados')}},
+ cobro:{t:'Alguien te debe',msg:'Guardado en Te deben',f:[['who','Quién','text','Ej. Juan'],['amt','Cuánto','number','200'],['t','Por qué','text','Ej. préstamo']],save:v=>{if(v.who&&numV(v.amt)>0)addCobro(v.who,numV(v.amt),v.t)}},
+ bill:{t:'Pago fijo mensual',msg:'Pago fijo guardado',f:[['t','Qué pagas','text','Ej. Arriendo'],['amt','Monto','number','300'],['day','Día del mes','number','5'],['debit','¿Débito automático? (sí/no)','text','sí']],save:v=>{if(v.t)addBill({title:v.t,amount:numV(v.amt),day:v.day,debit:/^s/i.test(v.debit)})}},
  stock:{t:'Algo que se va acabando',msg:'Guardado',f:[['t','Qué es','text','Ej. Avant 4 kg'],['what','Para qué','text','Ej. comida de los perros'],['days','¿Cuántos días dura?','number','60']],save:v=>{if(v.t)addStock({title:v.t,what:v.what,days:v.days,area:genPi==='casa'?'casa':'mas'})}},
  food:{t:'Croquetas',msg:'Anotado',f:[['food','¿Para cuántos días alcanza?','number','30']],save:v=>{const p=S.pets[genPi]||S.pets[0];if(p)p.food=Math.max(0,+v.food||0),p.foodD=day(0)}},
  habit:{t:'Nuevo hábito',msg:'Hábito creado',f:[['t','Hábito','text','Ej. Leer 20 minutos']],save:v=>{if(v.t)S.habits.push({id:nid(),t:cap(v.t),days:[]})}},
@@ -667,7 +686,7 @@ const bucketSheet=k=>()=>{const M=S.money,h=M[k]!==null&&M[k]!==undefined&&M[k]!
   <form id="fbucket" data-k="${k}" class="add"><input class="in" id="bk-v" inputmode="decimal" placeholder="Saldo exacto ahora" aria-label="Saldo exacto"><button class="cb" aria-label="Guardar">${ic('check')}</button></form>
   ${deb.length?`<h2>Débitos que faltan este mes</h2><div class="card">${deb.map(b=>`<div class="row"><span class="hh">${b.day}</span><div class="rt"><b>${esc(b.t)}</b></div><span class="amt">${money(-b.amt)}</span></div>`).join('')}</div><p class="meta" style="margin:6px 4px">Después de esos te quedará ${h?money(M[k]-deb.reduce((s,b)=>s+b.amt,0)):'—'}.</p>`:''}
   <h2>Movimientos</h2><div class="card">${L.map(x=>`<div class="row"><div class="rt"><b style="font-weight:500">${esc(x.t)}</b><small>${fd(x.d)}</small></div><span class="amt${x.m>0?' pos':''}">${x.set!==null&&x.set!==undefined?'= '+money(x.set):money(x.m)}</span></div>`).join('')||empty('Aún no hay movimientos aquí. Cuando digas "pagué con tarjeta" o "en efectivo", se anotan.')}</div>`}};
-const genSheet=k=>()=>{const g=GEN[k];return{t:g.t,h:`<form id="fgen" data-k="${k}">${g.f.map(([n,l,ty,ph])=>`<div class="fld"><label>${l}</label><input class="in" name="${n}" type="${ty}" ${ty==='number'?'inputmode="numeric"':''} placeholder="${esc(ph)}" ${ty==='time'?`value="${ph}"`:''} autocomplete="off"></div>`).join('')}<button class="btn">Guardar</button></form>`}};
+const genSheet=k=>()=>{const g=GEN[k];return{t:g.t,h:`<form id="fgen" data-k="${k}">${g.f.map(([n,l,ty,ph])=>`<div class="fld"><label>${l}</label><input class="in" name="${n}" type="${ty==='number'?'text':ty}" ${ty==='number'?(['day','days','food'].includes(n)?'inputmode="numeric"':'inputmode="decimal"'):''} placeholder="${esc(ph)}" ${ty==='time'?`value="${ph}"`:''} autocomplete="off"></div>`).join('')}<button class="btn">Guardar</button></form>`}};
 
 /* ---------- Avisos push (Firebase Cloud Messaging) ---------- */
 let msg=null;
@@ -845,6 +864,7 @@ Acciones posibles (usa "" cuando no se dijo algo):
 26. Lo que GANÓ este mes = utilidad del negocio, todavía por recibir, NO es dinero que ya tenga (gané 3608, este mes gané 3608, me toca 2000 de utilidad, mi utilidad de diciembre es 1800, me corresponden 1500): {"type":"utilidad","amount":0,"month":"YYYY-MM"}  (month = mes del que habla; si no lo dice, el mes actual)
 27. Le entregaron una parte de lo que ganó (ayer me dieron 1500 en efectivo, me transfirieron 300 de la utilidad, ya me pasaron 500): {"type":"utilidad_abono","amount":0,"via":"efectivo|transferencia|depósito|cheque|\\"\\"","month":"YYYY-MM o \\"\\""}  (NO uses "ingreso" ni "saldo" para esto; la app ya lo suma como ingreso. "via" "" si no dijo cómo: la app le pregunta)
 28. Alguien le debe dinero (Juan me debe 200, me deben 500 de la boda, le presté 50 a Pedro): {"type":"me_deben","who":"quién","amount":0,"title":"por qué o \\"\\""}
+30. Corregir un ingreso que ya está guardado (código G de la lista) porque en realidad era lo que ganó y aún no le dan, o porque era parte de lo ganado que ya le dieron (los 3608 no los tengo en el banco, eso es lo que gané; los 1500 eran de la utilidad, en efectivo): {"type":"reclasificar","ref":"G1","as":"ganado|recibido","to":"banco|efectivo|\\"\\""}
 29. Alguien le pagó parte o todo lo que le debía (Juan ya me pagó 100, Pedro me devolvió los 50): {"type":"cobro_abono","ref":"D1 o el nombre","amount":0,"to":"banco|efectivo|\\"\\""}
 25. Algo que se va acabando con el tiempo (compré el Avant de 4 kilos y dura 2 meses, compré gas, la funda de croquetas): {"type":"consumo","title":"producto y tamaño","what":"para qué (comida de los perros)","days":0,"estimate":false,"area":"mas|casa|..."}
    "days" = lo que dure. Si no lo dice, usa "Duraciones que ya te enseñó"; si tampoco está, estima algo razonable y pon "estimate":true. "Ya compré uno nuevo / compré otra funda" de algo de la lista = "consumo" con el mismo título (vuelve a llenarse). Si dice un precio, añade también un "gasto".
@@ -895,7 +915,7 @@ async function askAssistant(text){try{const ac=new AbortController();const tm=se
   return {actions:Array.isArray(o.actions)?o.actions.slice(0,25):[],say:String(o.say||"")}}catch(_){return null}}
 window.__assist={assistPrompt,assistContext,askAssistant};
 const AREA_T=['tarea','aviso','idea','suelto','nota','proyecto'];
-const TYPE_N={me_deben:'Te deben',cobro_abono:'Te pagaron',utilidad:'Ganaste este mes',utilidad_abono:'Utilidad recibida',saldo:'Tu dinero',separar:'Separar',pago_fijo:'Pago fijo',pagado:'Pagado',consumo:'Se va acabando',apartado:'Apartado nuevo',medicina:'Medicamento',habito:'Hábito',borrar:'Borrar',completar:'Hecho',cambiar:'Cambiar',mascota:'Mascota',cuidado:'Cuidado',tarea:'Tarea',aviso:'Aviso',gasto:'Gasto',ingreso:'Ingreso',compra:'Compras',idea:'Idea',suelto:'Suelto',nota:'Nota',proyecto:'Proyecto',deporte:'Deporte',vencimiento:'Vencimiento'};
+const TYPE_N={reclasificar:'Corregir',me_deben:'Te deben',cobro_abono:'Te pagaron',utilidad:'Ganaste este mes',utilidad_abono:'Utilidad recibida',saldo:'Tu dinero',separar:'Separar',pago_fijo:'Pago fijo',pagado:'Pagado',consumo:'Se va acabando',apartado:'Apartado nuevo',medicina:'Medicamento',habito:'Hábito',borrar:'Borrar',completar:'Hecho',cambiar:'Cambiar',mascota:'Mascota',cuidado:'Cuidado',tarea:'Tarea',aviso:'Aviso',gasto:'Gasto',ingreso:'Ingreso',compra:'Compras',idea:'Idea',suelto:'Suelto',nota:'Nota',proyecto:'Proyecto',deporte:'Deporte',vencimiento:'Vencimiento'};
 const REP_N={diario:'todos los días',laborables:'de lunes a viernes',semanal:'cada semana',mensual:'cada mes'};
 const okD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'');const okH=h=>/^\d{1,2}:\d{2}$/.test(h||'');
 const areaKey=x=>{const n=norm(String(x||'').trim());if(!n)return'per';if(A[n])return n;const k=Object.keys(A).find(k=>norm(A[k].n)===n||norm(A[k].n).startsWith(n)||n.startsWith(norm(A[k].n)));return k||''};
@@ -928,6 +948,8 @@ function prepA(a){a.err='';a.need=false;const nm=a.ak==='new'?a.newName:(A[a.ak]
   case'mascota':a.desc=`${T} · ${esc(capS(a.name))}${a.species?' · '+esc(a.species):''}${a.description?' · '+esc(a.description):''}${findPet(a.name)?'<span class="err"> ya existe</span>':'<span class="newp">nueva</span>'}`;if(!a.name)a.err='Falta el nombre';break;
   case'cuidado':{let ps=petsOf(a.pet);const bp=batchPets(),pk=norm(String(a.pet||''));if(/^(todos|todas|los chicos|chicos|all|both|ambos)$/.test(pk)||!pk)ps=ps.concat(bp);else if(!ps.length)ps=bp.filter(p=>norm(p.n)===pk);a.desc=`${T} · ${esc(a.title)} · ${ps.length?esc(ps.map(p=>p.n).join(', ')):esc(a.pet||'?')} · ${okD(a.date)?fd(a.date).toLowerCase():'sin fecha'}${okH(a.time)?' a las '+a.time:''}`;if(!ps.length)a.err=S.pets.length?'Esa mascota no está registrada':'Primero agrega a tus mascotas';else if(!okD(a.date))a.err='Falta la fecha';break}
   case'aviso':a.desc=`${T} · ${esc(a.title)} · ${a.repeat&&REP_N[a.repeat]?REP_N[a.repeat]:fd(okD(a.date)?a.date:day(0)).toLowerCase()} a las ${okH(a.time)?a.time:'09:00'}${+a.antes&&!a.repeat?` y ${a.antes} día${+a.antes>1?'s':''} antes`:''}${area}`;if(!a.title)a.err='Falta de qué avisarte';break;
+  case'reclasificar':{const r=refOf(a.ref),x=r&&r.k==='tx'?S.tx.find(y=>y.id===r.id):null;a._x=x;a.as=/recib|dier|dado/.test(norm(String(a.as||'')))?'recibido':'ganado';
+    a.desc=`${T} · ${x?esc(x.t)+' '+money(x.m):'?'} → ${a.as==='ganado'?'lo que ganaste, por recibir (sale de tu saldo)':'lo que ya te dieron de lo ganado'+(bucketOf(a.to)?' en '+bucketN[bucketOf(a.to)]:'')}`;if(!x||x.m<=0)a.err='No encontré ese ingreso';break}
   case'me_deben':a.desc=`${T} · ${esc(capS(a.who)||'?')} te debe ${money(amt||0)}${a.title?' · '+esc(a.title):''}<span class="newp">nuevo</span>`;if(!a.who)a.err='Falta quién te debe';else if(!(amt>0))a.err='Falta el monto';break;
   case'cobro_abono':{const r=refOf(a.ref),c=r&&r.k==='cobro'?(S.cobros||[]).find(x=>x.id===r.id):findCob(a.ref),bc=!c&&batchCob(a.ref);a._c=c;a._bc=bc;a.desc=`${T} · ${esc(c?c.who:bc?capS(bc.who):capS(a.ref)||'?')} · ${money(amt||0)}`;if(!c&&!bc)a.err='No encontré esa deuda en Te deben';else if(!(amt>0))a.err='Falta el monto';else if(!a.where){a.err='¿Lo tienes en efectivo o en el banco?';a.need=true}break}
   case'gasto':a.desc=`${T} · ${money(amt||0)} · ${esc(a.title||'Gasto')} · ${esc(cap(S.budget[a.category]!==undefined?a.category:'otros'))}`;if(!(amt>0))a.err='Falta el monto';else if(!a.where){a.err='¿Lo pagaste en efectivo o con el banco?';a.need=true}break;
@@ -971,7 +993,7 @@ function assistSubmit(){if(!AS)return;AS.A.forEach(prepA);const go=AS.A.filter(a
       else if(x.k==='proj'){S.projects=S.projects.filter(y=>y.id!==id);S.tasks.forEach(t=>{if(t.p===id)t.p=0})}
       else if(x.k==='pet')S.pets=S.pets.filter(y=>y.n!==id);else if(x.k==='doc')S.docs=S.docs.filter(y=>y.t+'|'+y.d!==id);else if(['tx','habit','med','bill','stock'].includes(x.k))itemDel(x.k,id)};
     const akOf=a=>{if(a.ak!=='new')return a.ak||'per';const ex=areaKey(a.newName);if(ex)return ex;if(newA[a.newName])return newA[a.newName];const k='x'+nid();S.areas[k]={n:a.newName,c:PAL[Object.keys(S.areas).length%PAL.length],i:'grid'};A[k]=S.areas[k];newA[a.newName]=k;made.push(a.newName);return k};
-    const LOGA={me_deben:()=>null,cobro_abono:()=>null,utilidad:()=>null,utilidad_abono:()=>null,gasto:a=>a.category==='mascotas'?'mas':'fin',ingreso:()=>'fin',saldo:()=>'fin',separar:()=>'fin',pago_fijo:()=>null,pagado:()=>null,compra:()=>'casa',mascota:()=>'mas',cuidado:()=>'mas',consumo:()=>null,deporte:()=>'dep',medicina:()=>'salud',habito:()=>'salud',vencimiento:()=>'per'};
+    const LOGA={reclasificar:()=>null,me_deben:()=>null,cobro_abono:()=>null,utilidad:()=>null,utilidad_abono:()=>null,gasto:a=>a.category==='mascotas'?'mas':'fin',ingreso:()=>'fin',saldo:()=>'fin',separar:()=>'fin',pago_fijo:()=>null,pagado:()=>null,compra:()=>'casa',mascota:()=>'mas',cuidado:()=>'mas',consumo:()=>null,deporte:()=>'dep',medicina:()=>'salud',habito:()=>'salud',vencimiento:()=>'per'};
     for(const a of go){const la=LOGA[a.type]?LOGA[a.type](a):(AREA_T.includes(a.type)&&a.ak&&a.ak!=='new'?a.ak:null);if(la)logAdd(la,String(a.desc||'').replace(/<[^>]+>/g,'').replace(/&[a-z#0-9]+;/g,' ').replace(/\s+/g,' ').trim())}
     for(const a of go){n++;const d=okD(a.date)?a.date:day(0),amt=+String(a.amount||'').replace(',','.');
       if(a.type==='apartado'){if(!areaKey(a.title)||areaKey(a.title)==='per'){const k='x'+nid();S.areas[k]={n:capS(a.title),c:PAL[Object.keys(S.areas).length%PAL.length],i:I[a.icon]?a.icon:'grid'};A[k]=S.areas[k];newA[capS(a.title)]=k;made.push(capS(a.title))}continue}
@@ -994,6 +1016,7 @@ function assistSubmit(){if(!AS)return;AS.A.forEach(prepA);const go=AS.A.filter(a
       if(a.type==='separar'){const b=bucketOf(a.from);moveMoney(b,-Math.abs(amt),'Separado para ti');mlogAdd('own','Separado'+(b?' desde '+bucketN[b]:''),Math.abs(amt));if(S.money.own===null||S.money.own===undefined||S.money.own==='')S.money.own=0;S.money.own=Math.round((+S.money.own+Math.abs(amt))*100)/100;S.money.at=day(0);continue}
       if(a.type==='utilidad'){setUtil(okMes(a.month)?a.month:mkey(),amt);continue}
       if(a.type==='utilidad_abono'){addAbono(utilMonth(a.month),amt,a.via&&viaOf(a.via)!=='Otro'&&viaBucket(viaOf(a.via))===a.where?a.via:'',a.where);continue}
+      if(a.type==='reclasificar'){if(a._x)fixIncome(a._x.id,a.as,bucketOf(a.to));continue}
       if(a.type==='me_deben'){a._made=addCobro(a.who,amt,a.title);continue}
       if(a.type==='cobro_abono'){const c=a._c||(a._bc&&a._bc._made);if(c)cobAbono(c,amt,a.where);continue}
       if(a.type==='pago_fijo'){addBill(a);continue}
@@ -1051,6 +1074,8 @@ if(d.itemdone){const[k,id]=d.itemdone.split('|');closeSheet();commit(null,()=>{c
 if(d.bucket){showSheet(bucketSheet(d.bucket));return}
 if(d.util){const m=d.util,f=d.uf;showSheet(utilSheet(m));setTimeout(()=>{const e=$(f==='ab'||(utilOf(m)||{}).total?'#ua-v':'#ut-v');e&&e.focus()},320);return}
 if(d.where){const[i,v]=d.where.split('|');if(AS&&AS.A[+i]){AS.A[+i].where=v;drawAssist()}return}
+if(d.fix){showSheet(fixSheet(+d.fix));return}
+if(d.fixinc){const[id,as,wb]=d.fixinc.split('|');let msg='';closeSheet();commit(null,()=>{msg=fixIncome(+id,as,wb)});toast(msg);return}
 if(d.cob){showSheet(cobSheet(+d.cob));return}
 if(d.delcab){const[c,a]=d.delcab.split('|').map(Number);commit('Pago quitado',()=>cobDelAb(c,a));return}
 if(d.delcob){const id=+d.delcob;closeSheet();commit('Deuda eliminada',()=>{const c=(S.cobros||[]).find(x=>x.id===id);if(c){[...c.abonos].forEach(a=>cobDelAb(id,a.id));S.cobros=S.cobros.filter(x=>x!==c)}});return}
