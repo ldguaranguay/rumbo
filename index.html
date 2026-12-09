@@ -143,6 +143,7 @@ h2 button{font-size:15px;font-weight:400;color:var(--acc)}
 .rt[data-item]{cursor:pointer}
 .fin{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px 16px;text-align:left;width:100%;margin-top:12px}.fin>div{display:grid;gap:2px;min-width:0}.fin b{font-size:22px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fin .fr{border-left:.5px solid var(--sep,light-dark(#d1d1d6,#38383a));padding-left:12px}.fin .fr b{font-size:17px}
 .sumrow{display:flex;align-items:center;gap:12px;padding:12px 14px;width:100%;text-align:left;margin-top:12px}.row.more{justify-content:center}
+.sline{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.sline>span{display:grid;gap:1px}.sline b{font-weight:700;white-space:nowrap}.sline.tot{border-bottom:0;padding-top:12px}.sline.tot b{font-size:24px;letter-spacing:-.02em}.wseg{margin:8px 0 0}
 .ucard{display:block;width:100%;text-align:left}.ugrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.ugrid>div{display:grid;gap:2px;padding:8px 10px;border-radius:12px;background:light-dark(#f2f2f7,#2c2c2e)}.ugrid b{font-size:20px;font-weight:700;letter-spacing:-.02em}
 .mtile{display:grid;gap:2px;text-align:left;padding:8px 10px;border-radius:12px;background:light-dark(#f2f2f7,#2c2c2e)}
 .row.swp{position:relative;overflow:hidden}.row.swp::after{content:'Eliminar';position:absolute;right:18px;top:50%;transform:translateY(-50%);color:#fff;font-weight:600;font-size:15px}
@@ -306,7 +307,7 @@ const ar=k=>A[k]||A.per;
 const seed=()=>({tasks:[],projects:[],inbox:[],tx:[],
 budget:{comida:250,transporte:80,servicios:90,suscripciones:40,mascotas:60,deporte:40,equipo:150,otros:60},
 shop:[],pets:[],health:{water:0,wd:'',sleep:'—',peso:'—',pesoD:'',meds:[]},sport:{goal:4,hist:[],ses:[]},
-alerts:[],notes:[],habits:[],docs:[],likes:{},areas:{},money:{bank:null,cash:null,own:null,at:''},mlog:[],bills:[],stock:[],stockLib:{},log:[],util:[]});
+alerts:[],notes:[],habits:[],docs:[],likes:{},areas:{},money:{bank:null,cash:null,own:null,at:''},mlog:[],bills:[],stock:[],stockLib:{},log:[],util:[],cobros:[]});
 /* Rellena lo que falte (por si el formato cambia con el tiempo). */
 const fix=x=>{const b=seed();x=x&&typeof x==='object'?x:{};for(const k in b)if(x[k]===undefined||x[k]===null)x[k]=b[k];
 for(const k of ['health','sport'])for(const j in b[k])if(x[k][j]===undefined)x[k][j]=b[k][j];
@@ -403,16 +404,27 @@ const owed=S.projects.filter(p=>p.cobro&&p.cobro.total>p.cobro.pag);
 const M=S.money,has=v=>v!==null&&v!==undefined&&v!=='',mk=mkey(),bl=(S.bills||[]).slice().sort((a,b)=>a.day-b.day),
   pendD=sum(bl.filter(b=>b.debit&&!(b.paid||{})[mk]).map(b=>({m:b.amt}))),pendO=sum(bl.filter(b=>!b.debit&&!(b.paid||{})[mk]).map(b=>({m:b.amt}))),
   tot=(has(M.bank)?+M.bank:0)+(has(M.cash)?+M.cash:0)+(has(M.own)?+M.own:0);
-const moneyCard=`<div class="card pad"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>Tu dinero</b><button class="mb" data-gen="saldo">Actualizar</button></div>
-  ${has(M.bank)||has(M.cash)||has(M.own)?`<div class="big" style="margin-top:6px">${money(tot)}</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px">${['bank','cash','own'].map(k=>`<button class="mtile" data-bucket="${k}"><small class="meta">${cap(bucketN[k])}</small><b>${has(M[k])?money(+M[k]):'—'}</b><small class="meta" style="color:var(--acc)">Ver detalle</small></button>`).join('')}</div>
+const uM=(S.util||[]).find(x=>x.mes===mk),gan=uM?uM.total:0,recM=utilRec(uM),porR=utilPendAll(),cobT=r2((S.cobros||[]).reduce((s,c)=>s+cobPend(c),0)),
+  td_=+day(0).slice(8,10),prog_=bl.filter(b=>!(b.paid||{})[mk]),progT=sum(prog_.map(b=>({m:b.amt}))),spent=-sum(S.tx.filter(x=>x.m<0&&x.d.slice(0,7)===mk)),hasT=has(M.bank)||has(M.cash)||has(M.own),bal=r2(tot-progT);
+const line=(l,v,c,sub)=>`<div class="sline"><span>${l}${sub?`<small class="meta">${sub}</small>`:''}</span><b${c?` style="color:${c}"`:''}>${v}</b></div>`;
+const sumCard=`<div class="card pad"><div class="meta">${cap(MES[+mk.slice(5,7)-1])} · tu mes en simple</div>
+  ${line('Tienes ahora',hasT?money(tot):'—','',hasT?['bank','cash','own'].filter(k=>has(M[k])&&+M[k]).map(k=>cap(bucketN[k])+' '+money(+M[k],0)).join(' · '):'Dile "tengo 200 en efectivo y 900 en el banco"')}
+  ${uM?line('Ganaste este mes',money(gan),'','Utilidad del negocio')+line('Ya te dieron',money(recM),'var(--grn)','Ya está sumado en lo que tienes')+(porR>0?line('Por recibir',money(porR),'var(--org)','Aún no lo tienes, no se suma'):''):''}
+  ${cobT>0?line('Te deben',money(cobT),'var(--org)','Tampoco se suma hasta que te paguen'):''}
+  ${line('Pagos programados que faltan',progT?money(-progT):money(0),'',prog_.length?prog_.slice(0,4).map(b=>`${b.day===td_?'hoy':b.day<td_?'atrasado':'el '+b.day} ${esc(b.t.toLowerCase())}`).join(' · ')+(prog_.length>4?' · …':''):'Nada pendiente este mes')}
+  ${line('Gastado este mes',money(-spent),'')}
+  <div class="sline tot"><span>Te quedará a fin de mes${porR+cobT>0?`<small class="meta">Si te dan lo que falta: ${money(bal+porR+cobT)}</small>`:''}</span><b style="color:${bal<0?'var(--red)':'var(--ink)'}">${hasT?money(bal):'—'}</b></div>
+  <div class="meta" style="margin-top:4px">Lo que tienes menos los pagos programados que faltan. Cada gasto que anotes lo baja.</div></div>`;
+const moneyCard=sumCard+`<div class="card pad" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>Tu dinero</b><button class="mb" data-gen="saldo">Actualizar</button></div>
+  ${has(M.bank)||has(M.cash)||has(M.own)?`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px">${['bank','cash','own'].map(k=>`<button class="mtile" data-bucket="${k}"><small class="meta">${cap(bucketN[k])}</small><b>${has(M[k])?money(+M[k]):'—'}</b><small class="meta" style="color:var(--acc)">Ver detalle</small></button>`).join('')}</div>
   ${pendD&&has(M.bank)?`<div class="meta" style="margin-top:10px">Faltan débitos por ${money(pendD)} este mes · te quedará <b style="color:${M.bank-pendD<0?'var(--red)':'var(--ink)'}">${money(M.bank-pendD)}</b> en el banco</div>`:''}
   ${pendO?`<div class="meta" style="margin-top:4px">Otros pagos pendientes del mes: ${money(pendO)}</div>`:''}<div class="meta" style="margin-top:4px">Actualizado ${M.at?inDays(M.at):'—'}</div>`
-  :`<p class="meta" style="margin:6px 0 0">Dile al micrófono "tengo 850 en el banco y 120 en efectivo" o toca Actualizar.</p>`}${utilPendAll()>0?`<div class="meta" style="margin-top:4px">Por recibir de utilidad: <b style="color:var(--org)">${money(utilPendAll())}</b> (no está sumado arriba)</div>`:''}</div>
+  :`<p class="meta" style="margin:6px 0 0">Dile al micrófono "tengo 850 en el banco y 120 en efectivo" o toca Actualizar.</p>`}</div>
   ${utilSec()}
   <h2>Pagos fijos del mes <button data-gen="bill">Nuevo</button></h2><div class="card">${bl.map(b=>{const pd_=(b.paid||{})[mk];return `<div class="row${pd_?' done':''}"><span class="hh">${b.day}</span><div class="rt" data-item="bill:${b.id}"><b>${esc(b.t)}</b><small>${money(b.amt)}${b.debit?' · débito automático':''} · ${pd_?'pagado':'pendiente'}</small></div>${pd_?'':`<button class="mb" data-billpay="${b.id}">Pagado</button>`}</div>`}).join('')||empty('Dile "pago el arriendo de 300 cada 5, con débito"')}</div>`;
 return head('Finanzas',{back:1,plus:'gasto'})+moneyCard+`<h2>Últimos 30 días</h2><div class="card pad" style="--c:${pct>90?'#ff3b30':'#34c759'}"><div class="meta">Balance de los últimos 30 días</div><div class="big">${money(inc-exp)}</div><div class="io"><span><i class="dot" style="--c:#34c759"></i>Entró ${money(inc)}</span><span><i class="dot" style="--c:#ff3b30"></i>Salió ${money(exp)}</span></div><div class="pb" style="height:10px;margin-top:12px"><i style="width:${Math.min(100,pct)}%"></i></div><div class="meta" style="margin-top:6px">Has gastado el ${pct} % de lo que entró</div></div>
 <h2>Presupuesto del mes <button data-gen="budget">Cambiar</button></h2><p class="meta" style="margin:-4px 4px 8px">Lo que llevas gastado en cada categoría frente al tope que te pusiste.</p><div class="card" style="padding:6px 0">${cats.map(x=>`<div class="br" style="--c:${x.v>x.b?'#ff3b30':x.v>x.b*.8?'#ff9f0a':'#34c759'}"><span>${cap(x.c)}</span><span class="tr"><i style="width:${Math.min(100,x.v/x.b*100)}%"></i></span><span>${money(x.v,0)} <small class="meta">de tope ${money(x.b,0)}</small></span></div>`).join('')}</div>
-<h2>Te deben</h2><div class="card">${owed.map(p=>`<button class="row" data-proj="${p.id}"><span class="sq" style="--c:${ar(p.a).c}">${ic(ar(p.a).i)}</span><div class="rt"><b>${esc(p.client)}</b><small>${esc(p.n)}</small></div><span class="amt">${money(p.cobro.total-p.cobro.pag)}</span></button>`).join('')||empty('Nadie te debe')}</div>
+<h2>Te deben <button data-gen="cobro">Nuevo</button></h2><div class="card">${(S.cobros||[]).filter(c=>cobPend(c)>0).map(c=>`<button class="row" data-cob="${c.id}"><span class="sq" style="--c:#ff9f0a">${ic('user')}</span><div class="rt"><b>${esc(c.who)}</b><small>${c.t?esc(c.t)+' · ':''}${c.abonos.length?'ya pagó '+money(r2(c.total-cobPend(c)))+' de '+money(c.total):'desde '+fd(c.d).toLowerCase()}</small></div><span class="amt">${money(cobPend(c))}</span></button>`).join('')}${owed.map(p=>`<button class="row" data-proj="${p.id}"><span class="sq" style="--c:${ar(p.a).c}">${ic(ar(p.a).i)}</span><div class="rt"><b>${esc(p.client)}</b><small>${esc(p.n)}</small></div><span class="amt">${money(p.cobro.total-p.cobro.pag)}</span></button>`).join('')}${!owed.length&&!(S.cobros||[]).some(c=>cobPend(c)>0)?empty('Nadie te debe. Dile "Juan me debe 200"'):''}</div>
 <h2>Movimientos</h2><div class="card">${r.slice().sort((a,b)=>b.d.localeCompare(a.d)).map(x=>`<div class="row"><span class="sq" style="--c:${x.m>0?'#34c759':'#8e8e93'}">${ic(x.m>0?'down':'money')}</span><div class="rt" data-item="tx:${x.id}"><b>${esc(x.t)}</b><small>${cap(x.c)} · ${fd(x.d)}</small></div><span class="amt${x.m>0?' pos':''}">${money(x.m)}</span></div>`).join('')}</div>`};
 
 const vCasa=()=>head('Casa y compras',{back:1})+`<div class="seg"><button data-seg="compras" class="${casaSeg==='compras'?'on':''}">Compras</button><button data-seg="tareas" class="${casaSeg==='tareas'?'on':''}">Tareas de la casa</button></div>`+(casaSeg==='compras'?`<form class="add" id="fshop"><input class="in" id="shx" placeholder="Añadir a la lista" autocomplete="off" aria-label="Producto"><button class="cb" aria-label="Añadir">${ic('plus')}</button></form><div class="card">${S.shop.slice().sort((a,b)=>!!a.done-!!b.done).map(x=>`<div class="row${x.done?' done':''}"><button class="ck" style="--c:${ar(x.a).c}" data-shop="${x.id}" aria-label="Marcar">${ic('check')}</button><div class="rt" data-item="shop:${x.id}"><b>${esc(x.t)}</b>${x.a!=='casa'?`<small>${ar(x.a).n}</small>`:''}</div></div>`).join('')}</div><p class="meta" style="margin:10px 4px">Dile a Claude "comprar pan y queso" y aparece aquí.</p>${stockSec((S.stock||[]).filter(x=>x.a!=='mas'),'Lo que se va acabando','casa')}`:`<div class="card">${S.tasks.filter(t=>t.a==='casa').sort(byD).map(t=>taskRow(t,true)).join('')||empty('Sin tareas')}</div><button class="btn g" style="margin-top:12px" data-add="tarea" data-a="casa">Nueva tarea de la casa</button>`);
@@ -479,7 +491,7 @@ const stockInfo=x=>{const used=Math.max(0,-diff(x.start)),left=Math.max(0,(+x.da
 const bucketN={bank:'banco',cash:'efectivo',own:'para ti'};
 const bucketOf=w=>{w=norm(String(w||''));return /banc|tarjeta|debito|cuenta/.test(w)?'bank':/efectivo|cash|billete/.test(w)?'cash':/propio|mio|para mi|personal|own/.test(w)?'own':''};
 const mlogAdd=(k,t,m,set)=>{S.mlog=S.mlog||[];S.mlog.unshift({d:day(0),k,t:String(t||''),m:m||0,set:set===undefined?null:set});if(S.mlog.length>400)S.mlog.length=400};
-const moveMoney=(b,m,t)=>{if(b&&S.money[b]!==null&&S.money[b]!==undefined&&S.money[b]!==''){S.money[b]=Math.round((+S.money[b]+m)*100)/100;S.money.at=day(0);mlogAdd(b,t,m)}};
+const moveMoney=(b,m,t)=>{if(b&&m>0&&(S.money[b]===null||S.money[b]===undefined||S.money[b]===''))S.money[b]=0;if(b&&S.money[b]!==null&&S.money[b]!==undefined&&S.money[b]!==''){S.money[b]=Math.round((+S.money[b]+m)*100)/100;S.money.at=day(0);mlogAdd(b,t,m)}};
 const setMoney=(k,v,t)=>{S.money[k]=+v;S.money.at=day(0);mlogAdd(k,t||'Saldo actualizado',0,+v)};
 const payBill=(b,from)=>{const k=mkey();if((b.paid||{})[k])return false;(b.paid=b.paid||{})[k]=day(0);const src=from||(b.debit?'bank':'');moveMoney(src,-Math.abs(b.amt),b.t+(b.debit?' (débito)':''));S.tx.push({id:nid(),d:day(0),t:b.t+(b.debit?' (débito)':''),m:-Math.abs(b.amt),c:S.budget[b.c]!==undefined?b.c:'servicios'});logAdd('fin',`Pagado: ${b.t} ${money(b.amt)}${src?' desde '+bucketN[src]:''}`);return true};
 const tickMoney=()=>{let ch=false;const td=+day(0).slice(8,10);for(const b of S.bills||[])if(b.debit&&+b.day<=td&&!(b.paid||{})[mkey()]){payBill(b);ch=true}if(ch)save()};
@@ -495,11 +507,22 @@ const utilPend=u=>u?Math.max(0,r2(u.total-utilRec(u))):0;
 const utilPendAll=()=>r2((S.util||[]).reduce((s,u)=>s+utilPend(u),0));
 const utilMonth=m=>{if(okMes(m))return m;const cur=mkey();if((S.util||[]).some(u=>u.mes===cur))return cur;const p=(S.util||[]).filter(u=>utilPend(u)>0).sort((a,b)=>a.mes.localeCompare(b.mes))[0];return p?p.mes:cur};
 const setUtil=(m,total)=>{const u=utilOf(m,true);u.total=r2(Math.abs(+String(total).replace(',','.')||0));logAdd('fin',`Utilidad de ${MESL(m).toLowerCase()}: te toca ${money(u.total)}`);return u};
-const addAbono=(m,amt,via)=>{const u=utilOf(m,true),v=viaOf(via),b=viaBucket(v),x=r2(Math.abs(+String(amt).replace(',','.')||0)),t=`Utilidad de ${MESL(m).toLowerCase()} · ${v.toLowerCase()}`,tid=nid();
+const addAbono=(m,amt,via,wb)=>{const u=utilOf(m,true),v=via||!wb?viaOf(via):wb==='cash'?'Efectivo':'Transferencia',b=wb||viaBucket(v),x=r2(Math.abs(+String(amt).replace(',','.')||0)),t=`Utilidad de ${MESL(m).toLowerCase()} · ${v.toLowerCase()}`,tid=nid();
   S.tx.push({id:tid,d:day(0),t,m:x,c:'ingreso'});moveMoney(b,x,t);u.abonos.push({id:nid(),d:day(0),m:x,via:v,tx:tid,b});
   logAdd('fin',`Recibiste ${money(x)} de utilidad (${v.toLowerCase()})${u.total?', faltan '+money(utilPend(u)):''}`);return u};
 const delAbono=(m,aid)=>{const u=utilOf(m);if(!u)return;const a=u.abonos.find(x=>x.id===aid);if(!a)return;u.abonos=u.abonos.filter(x=>x!==a);S.tx=S.tx.filter(x=>x.id!==a.tx);moveMoney(a.b,-a.m,'Abono de utilidad quitado')};
 const delUtil=m=>{const u=utilOf(m);if(!u)return;[...u.abonos].forEach(a=>delAbono(m,a.id));S.util=S.util.filter(x=>x!==u)};
+/* Te deben: personas que te deben dinero, con abonos que entran a efectivo o banco. */
+const cobPend=c=>Math.max(0,r2(c.total-(c.abonos||[]).reduce((s,a)=>s+a.m,0)));
+const findCob=w=>{const n=norm(String(w||'').trim());if(!n)return null;const L=(S.cobros||[]).filter(c=>cobPend(c)>0);return L.find(c=>norm(c.who)===n)||L.find(c=>norm(c.who).includes(n)||n.includes(norm(c.who)))||null};
+const addCobro=(who,amt,t)=>{S.cobros=S.cobros||[];const c={id:nid(),who:capS(who||'Alguien'),t:capS(t||''),total:r2(Math.abs(+String(amt).replace(',','.')||0)),d:day(0),abonos:[]};S.cobros.push(c);logAdd('fin',`${c.who} te debe ${money(c.total)}${c.t?' ('+c.t+')':''}`);return c};
+const cobAbono=(c,amt,b)=>{const x=r2(Math.abs(+String(amt).replace(',','.')||0)),t=`${c.who} te pagó${c.t?' · '+c.t:''}`,tid=nid();S.tx.push({id:tid,d:day(0),t,m:x,c:'ingreso'});moveMoney(b,x,t);c.abonos.push({id:nid(),d:day(0),m:x,b,tx:tid});logAdd('fin',`${c.who} te pagó ${money(x)}${b?' en '+bucketN[b]:''}, falta ${money(cobPend(c))}`)};
+const cobDelAb=(cid,aid)=>{const c=(S.cobros||[]).find(x=>x.id===cid);if(!c)return;const a=c.abonos.find(x=>x.id===aid);if(!a)return;c.abonos=c.abonos.filter(x=>x!==a);S.tx=S.tx.filter(x=>x.id!==a.tx);moveMoney(a.b,-a.m,'Pago quitado')};
+const cobSheet=id=>()=>{const c=(S.cobros||[]).find(x=>x.id===id);if(!c)return{t:'Ya no existe',h:''};const rec=r2(c.total-cobPend(c));
+  return{t:esc(c.who),h:`<div class="card pad"><div class="meta">${c.t?esc(c.t)+' · ':''}desde ${fd(c.d).toLowerCase()}</div><div class="ugrid"><div><small class="meta">Te ha pagado</small><b style="color:var(--grn)">${money(rec)}</b></div><div><small class="meta">Falta cobrar</small><b style="color:${cobPend(c)>0?'var(--org)':'var(--ink)'}">${money(cobPend(c))}</b></div></div></div>
+  <h2>Registrar un pago</h2><form id="fcab" data-id="${c.id}"><div class="two"><div class="fld"><label for="ca-v">Monto</label><input class="in" id="ca-v" inputmode="decimal" placeholder="0,00" required></div><div class="fld"><label for="ca-w">Dónde lo tienes</label><select class="in" id="ca-w"><option value="cash">Efectivo</option><option value="bank">Banco</option></select></div></div><button class="btn">Registrar pago</button></form>
+  <h2>Pagos</h2><div class="card">${c.abonos.slice().reverse().map(a=>`<div class="row"><div class="rt"><b>${money(a.m)}</b><small>${a.b?cap(bucketN[a.b]):'—'} · ${fd(a.d)}</small></div><button class="mb" style="color:var(--red)" data-delcab="${c.id}|${a.id}">Quitar</button></div>`).join('')||empty('Todavía no te paga nada')}</div>
+  <button type="button" class="btn g" style="margin-top:16px;color:var(--red)" data-delcob="${c.id}">Eliminar esta deuda</button>`}};
 const utilBox=u=>{const rec=utilRec(u),p=utilPend(u),pc=u.total?Math.min(100,Math.round(rec/u.total*100)):0,last=u.abonos[u.abonos.length-1],extra=r2(rec-u.total);
   return `<div class="ugrid"><div><small class="meta">Recibido</small><b style="color:var(--grn)">${money(rec)}</b></div><div><small class="meta">Por recibir</small><b style="color:${p>0?'var(--org)':'var(--ink)'}">${money(p)}</b></div></div>
   <div class="pb" style="height:10px;margin-top:10px;--c:#34c759"><i style="width:${pc}%"></i></div>
@@ -512,8 +535,8 @@ const utilSec=()=>{const L=S.util||[],cur=mkey(),u=L.find(x=>x.mes===cur),old=L.
 const utilSheet=m=>()=>{const u=utilOf(m)||{total:0,abonos:[]},hist=(S.util||[]).filter(x=>x.mes!==m).slice(0,12);
   return{t:'Utilidad de '+MESL(m).toLowerCase(),h:`<div class="card pad">${utilBox(u)}</div>
   <h2>¿Cuánto te toca este mes?</h2><form id="futot" data-m="${m}" class="add"><input class="in" id="ut-v" inputmode="decimal" placeholder="Monto asignado" value="${u.total||''}" aria-label="Monto asignado"><button class="cb" aria-label="Guardar">${ic('check')}</button></form>
-  <h2>Registrar lo que te dieron</h2><form id="fuab" data-m="${m}"><div class="two"><div class="fld"><label for="ua-v">Monto</label><input class="in" id="ua-v" inputmode="decimal" placeholder="0,00" required></div><div class="fld"><label for="ua-w">Cómo</label><select class="in" id="ua-w">${VIA.map(v=>`<option>${v}</option>`).join('')}</select></div></div><button class="btn">Registrar abono</button></form>
-  <p class="meta" style="margin:8px 4px 0">Lo recibido entra como ingreso y se suma a tu efectivo o banco. Lo que falta queda aparte, como por recibir.</p>
+  <h2>Registrar lo que te dieron</h2><form id="fuab" data-m="${m}"><div class="two"><div class="fld"><label for="ua-v">Monto</label><input class="in" id="ua-v" inputmode="decimal" placeholder="0,00" required></div><div class="fld"><label for="ua-w">Dónde lo tienes</label><select class="in" id="ua-w"><option value="cash">Efectivo</option><option value="bank">Banco (transferencia)</option></select></div></div><button class="btn">Registrar abono</button></form>
+  <p class="meta" style="margin:8px 4px 0">Lo que ganaste no se suma a tu dinero. Solo lo que ya te dieron entra a tu efectivo o banco; lo demás queda como por recibir.</p>
   <h2>Abonos</h2><div class="card">${u.abonos.slice().reverse().map(a=>`<div class="row"><span class="sq" style="--c:#34c759">${ic('down')}</span><div class="rt"><b>${money(a.m)}</b><small>${esc(a.via)} · ${fd(a.d)}</small></div><button class="mb" style="color:var(--red)" data-delab="${m}|${a.id}">Quitar</button></div>`).join('')||empty('Todavía no te han dado nada de este mes')}</div>
   ${hist.length?`<h2>Otros meses</h2><div class="card">${hist.map(x=>`<button class="row" data-util="${x.mes}"><div class="rt"><b>${MESL(x.mes)}</b><small>Recibido ${money(utilRec(x))} de ${money(x.total)}</small></div><span class="amt">${utilPend(x)>0?'Faltan '+money(utilPend(x)):'Completo'}</span></button>`).join('')}</div>`:''}
   ${u.id?`<button type="button" class="btn g" style="margin-top:16px;color:var(--red)" data-delutil="${m}">Eliminar este mes</button>`:''}`}};
@@ -541,7 +564,7 @@ const fv=id=>{const e=document.getElementById(id);return e?e.value:''};
 const qaSheet=()=>{const k=qa.k,f=[];
 f.push(`<div class="seg">${QT.map(([v,l])=>`<button type="button" data-qk="${v}" class="${k===v?'on':''}">${l}</button>`).join('')}</div>`);
 f.push(`<div class="fld"><label for="q-t">${k==='gasto'?'Concepto':k==='proyecto'?'Nombre':'Qué'}</label><input class="in" id="q-t" value="${esc(qa.t)}" placeholder="${PH[k]}" autocomplete="off" required></div>`);
-if(k==='gasto')f.push(`<div class="two"><div class="fld"><label for="q-m">Monto en dólares</label><input class="in" id="q-m" inputmode="decimal" placeholder="0,00" required></div><div class="fld"><label for="q-c">Categoría</label><select class="in" id="q-c">${[...Object.keys(S.budget),'ingreso'].map(c=>`<option value="${c}">${cap(c)}</option>`).join('')}</select></div></div>`);
+if(k==='gasto')f.push(`<div class="two"><div class="fld"><label for="q-m">Monto en dólares</label><input class="in" id="q-m" inputmode="decimal" placeholder="0,00" required></div><div class="fld"><label for="q-c">Categoría</label><select class="in" id="q-c">${[...Object.keys(S.budget),'ingreso'].map(c=>`<option value="${c}">${cap(c)}</option>`).join('')}</select></div></div><div class="fld"><label for="q-w">¿De dónde sale o a dónde entra?</label><select class="in" id="q-w"><option value="cash">Efectivo</option><option value="bank">Banco</option><option value="own">Para ti</option><option value="">No mover mis saldos</option></select></div>`);
 if(k!=='gasto')f.push(`<div class="fld"><label for="q-a">Área</label><select class="in" id="q-a">${areaOpts(qa.a)}</select></div>`);
 if(['tarea','aviso','proyecto'].includes(k))f.push(`<div class="two"><div class="fld"><label for="q-d">${k==='proyecto'?'Entrega':'Fecha'}</label><input class="in" type="date" id="q-d" value="${qa.d}"></div>${k!=='proyecto'?`<div class="fld"><label for="q-h">Hora</label><input class="in" type="time" id="q-h" value="${qa.h||(k==='aviso'?'09:00':'')}"></div>`:''}</div>`);
 if(k==='aviso')f.push(`<div class="two"><div class="fld"><label for="q-r">Repetir</label><select class="in" id="q-r"><option value="">Una vez</option><option value="diario">Todos los días</option><option value="laborables">Lunes a viernes</option><option value="semanal">Cada semana (ese día)</option><option value="mensual">Cada mes (ese día)</option></select></div><div class="fld"><label for="q-pre">Avisar también</label><select class="in" id="q-pre"><option value="0">Solo ese día</option><option value="1">1 día antes</option><option value="2">2 días antes</option><option value="3">3 días antes</option><option value="7">1 semana antes</option></select></div></div>`);
@@ -550,12 +573,12 @@ f.push(`<button class="btn" type="submit">Guardar</button>`);
 return{t:'Añadir',h:`<form id="fqa">${f.join('')}</form>`}};
 const openQA=o=>{qa={k:'tarea',t:'',d:day(0),a:'per',h:'',from:0,...o};showSheet(qaSheet);setTimeout(()=>{const e=$('#q-t');e&&e.focus()},320)};
 const saveQA=()=>{const k=qa.k,t=fv('q-t').trim();if(!t)return;const m=parseFloat(fv('q-m').replace(',','.'));if(k==='gasto'&&!(m>0))return;
-const vals={a:fv('q-a'),d:fv('q-d'),h:fv('q-h'),r:fv('q-r'),c:fv('q-c'),pre:+fv('q-pre')||0,al:$('#q-al')&&$('#q-al').checked};closeSheet();
+const vals={a:fv('q-a'),d:fv('q-d'),h:fv('q-h'),r:fv('q-r'),c:fv('q-c'),w:fv('q-w'),pre:+fv('q-pre')||0,al:$('#q-al')&&$('#q-al').checked};closeSheet();
 const MSG={tarea:'Tarea guardada',idea:'Idea guardada en la bandeja',gasto:'Movimiento anotado',compra:'Añadido a compras',aviso:'Aviso programado',proyecto:'Proyecto creado'};
 commit(MSG[k],()=>{
 if(k==='tarea'){S.tasks.push({id:nid(),t,a:vals.a,d:vals.d||day(0),h:vals.h,done:false,p:0});if(vals.al&&vals.h)S.alerts.push({id:nid(),t,a:vals.a,rep:'',d:vals.d||day(0),h:vals.h,on:true});if(qa.from)S.inbox=S.inbox.filter(x=>x.id!==qa.from)}
 if(k==='idea')S.inbox.unshift({id:nid(),t,k:'idea',a:vals.a,d:day(0)});
-if(k==='gasto')S.tx.push({id:nid(),d:day(0),t,m:vals.c==='ingreso'?m:-m,c:vals.c});
+if(k==='gasto'){S.tx.push({id:nid(),d:day(0),t,m:vals.c==='ingreso'?m:-m,c:vals.c});moveMoney(vals.w,vals.c==='ingreso'?m:-m,t)}
 if(k==='compra')t.split(/,|\sy\s/).map(x=>x.trim()).filter(Boolean).forEach(x=>S.shop.unshift({id:nid(),t:cap(x),a:vals.a}));
 if(k==='aviso'){const dd=vals.d||day(0);S.alerts.push({id:nid(),t,a:vals.a,rep:vals.r,d:dd,dw:pd(dd).getDay(),dm:pd(dd).getDate(),h:vals.h||'09:00',antes:vals.r?0:vals.pre,on:true})}
 if(k==='proyecto')S.projects.push({id:nid(),n:t,a:vals.a,client:'',d:vals.d});})};
@@ -603,8 +626,9 @@ const area=ak||guessA(n),pre=made?`Creé la categoría nueva "${made}". `:'';
 if(ak&&!/(recuerdame|avisame)/.test(n)&&!pDay(n)){const t=cap(txt)||'Pendiente';S.inbox.unshift({id:nid(),t,k:'suelto',a:ak,d:day(0)});return{x:`${pre}Guardé en ${A[ak].n}: "${t}".`,go:'mas'}}
 const num=n.match(/(\d+(?:[.,]\d{1,2})?)/),amt=num?parseFloat(num[1].replace(',','.')):0;
 if(/\b(gaste|pague|me costo|compre)\b/.test(n)&&amt){const rest=txt.slice(txt.search(/\d/)+num[1].length).replace(/^\s*(d[oó]lares|usd|\$)?\s*(en|de|por)?\s*/i,'').trim()||'Gasto';const c=(CAT.find(([,r])=>r.test(n))||['otros'])[0];S.tx.push({id:nid(),d:day(0),t:cap(rest),m:-amt,c});return{x:`Anoté un gasto de ${money(amt)} en ${cap(c).toLowerCase()}: ${cap(rest)}.`,go:'finanzas'}}
-if(/utilidad/.test(n)&&amt){if(/(me dieron|me pasaron|me dio|me entregaron|recibi|me transfirieron|me depositaron|ya tengo)/.test(n)){const v=viaOf(/efectivo|mano|billete/.test(n)?'efectivo':/transf/.test(n)?'transferencia':/deposit/.test(n)?'deposito':/cheque/.test(n)?'cheque':''),m=utilMonth('');const u=addAbono(m,amt,v);return{x:`Anoté ${money(amt)} de utilidad recibida en ${v.toLowerCase()}.${u.total?' Te faltan '+money(utilPend(u))+'.':''}`,go:'finanzas'}}
-  const u=setUtil(mkey(),amt);return{x:`Listo: este mes te toca ${money(u.total)} de utilidad, por recibir ${money(utilPend(u))}.`,go:'finanzas'}}
+if(/(utilidad|\bgane\b)/.test(n)&&amt){if(/(me dieron|me pasaron|me dio|me entregaron|recibi|me transfirieron|me depositaron|ya tengo)/.test(n)){const v=viaOf(/efectivo|mano|billete/.test(n)?'efectivo':/transf/.test(n)?'transferencia':/deposit/.test(n)?'deposito':/cheque/.test(n)?'cheque':''),m=utilMonth('');const u=addAbono(m,amt,v);return{x:`Anoté ${money(amt)} de utilidad recibida en ${v.toLowerCase()}.${u.total?' Te faltan '+money(utilPend(u))+'.':''}`,go:'finanzas'}}
+  const u=setUtil(mkey(),amt);return{x:`Listo: este mes ganaste ${money(u.total)}. Queda como por recibir (${money(utilPend(u))}), no se suma a tu dinero.`,go:'finanzas'}}
+if(/(me debe|me deben|le preste)/.test(n)&&amt){const w=(txt.match(/^\s*(\S+(?:\s\S+)?)\s+me\s+debe/i)||txt.match(/le\s+prest[eé]\s+\S+\s+(?:d[oó]lares\s+)?a\s+(\S+)/i)||[])[1]||'Alguien';const c=addCobro(w,amt,'');return{x:`Anoté que ${c.who} te debe ${money(c.total)}.`,go:'finanzas'}}
 if(/(me pagaron|cobre|recibi|ingreso|me depositaron)/.test(n)&&amt){S.tx.push({id:nid(),d:day(0),t:cap(txt.replace(/\d+([.,]\d+)?/,'').replace(/\s+/g,' ').trim()).slice(0,40)||'Ingreso',m:amt,c:'ingreso'});return{x:`Registré un ingreso de ${money(amt)}.`,go:'finanzas'}}
 if(/(recuerdame|avisame|recordatorio|alerta)/.test(n)){const d=pDay(n)||day(0),h=pHour(n)||'09:00',t=clean(txt);S.alerts.push({id:nid(),t,a:area,rep:'',d,h,on:true});S.tasks.push({id:nid(),t,a:area,d,h,done:false,p:0});return{x:pre+`Listo. Te aviso ${fd(d).toLowerCase()} a las ${h}: "${t}". También quedó en tu agenda.`,go:'alertas'}}
 if(/^(comprar|compra|anade|agrega|hay que comprar|falta)/.test(n)){const items=txt.replace(/^(comprar|compra|añade|anade|agrega|hay que comprar|falta[n]?)\s*(a compras:?)?/i,'').split(/,|\sy\s/).map(x=>x.trim()).filter(Boolean);items.forEach(x=>S.shop.unshift({id:nid(),t:cap(x),a:'casa'}));return{x:`Añadí a compras: ${items.join(', ')}.`,go:'casa'}}
@@ -621,6 +645,7 @@ const GEN={
  care:{t:'Nuevo cuidado',msg:'Cuidado guardado',f:[['t','Qué','text','Ej. Vacuna antirrábica'],['d','Fecha','date','']],save:v=>{const p=S.pets[genPi]||S.pets[0];if(p&&v.t&&v.d)(p.cares=p.cares||[]).push({t:cap(v.t),d:v.d})}},
  budget:{t:'Topes del mes',msg:'Presupuesto guardado',get f(){return Object.entries(S.budget).map(([k,v])=>[k,cap(k),'number',String(v)])},save:v=>{for(const k in v)if(v[k]!==''&&!isNaN(+v[k]))S.budget[k]=+v[k]}},
  saldo:{t:'Tu dinero',msg:'Saldos actualizados',f:[['bank','En el banco','number',''],['cash','En efectivo','number',''],['own','Separado para ti','number','']],save:v=>{for(const k of['bank','cash','own'])if(v[k]!=='')setMoney(k,String(v[k]).replace(',','.'));logAdd('fin','Saldos actualizados')}},
+ cobro:{t:'Alguien te debe',msg:'Guardado en Te deben',f:[['who','Quién','text','Ej. Juan'],['amt','Cuánto','number','200'],['t','Por qué','text','Ej. préstamo']],save:v=>{if(v.who&&+v.amt>0)addCobro(v.who,v.amt,v.t)}},
  bill:{t:'Pago fijo mensual',msg:'Pago fijo guardado',f:[['t','Qué pagas','text','Ej. Arriendo'],['amt','Monto','number','300'],['day','Día del mes','number','5'],['debit','¿Débito automático? (sí/no)','text','sí']],save:v=>{if(v.t)addBill({title:v.t,amount:v.amt,day:v.day,debit:/^s/i.test(v.debit)})}},
  stock:{t:'Algo que se va acabando',msg:'Guardado',f:[['t','Qué es','text','Ej. Avant 4 kg'],['what','Para qué','text','Ej. comida de los perros'],['days','¿Cuántos días dura?','number','60']],save:v=>{if(v.t)addStock({title:v.t,what:v.what,days:v.days,area:genPi==='casa'?'casa':'mas'})}},
  food:{t:'Croquetas',msg:'Anotado',f:[['food','¿Para cuántos días alcanza?','number','30']],save:v=>{const p=S.pets[genPi]||S.pets[0];if(p)p.food=Math.max(0,+v.food||0),p.foodD=day(0)}},
@@ -778,6 +803,7 @@ function buildRefs(){REF={};const L=[];const put=(code,k,id,t,extra)=>{REF[code]
   S.projects.forEach((p,i)=>put('P'+(i+1),'proj',p.id,p.n,'[proyecto]'));
   S.pets.forEach((p,i)=>put('M'+(i+1),'pet',p.n,p.n,'[mascota]'));
   S.docs.forEach((x,i)=>put('V'+(i+1),'doc',x.t+'|'+x.d,x.t,'[vencimiento '+x.d+']'));
+  (S.cobros||[]).filter(c=>cobPend(c)>0).forEach((c,i)=>put('D'+(i+1),'cobro',c.id,c.who,`[te debe ${cobPend(c)}${c.t?', '+c.t:''}]`));
   (S.bills||[]).forEach((b,i)=>put('F'+(i+1),'bill',b.id,b.t,`[pago fijo ${b.amt} cada día ${b.day}${b.debit?', débito':''}, ${(b.paid||{})[mkey()]?'pagado este mes':'pendiente este mes'}]`));
   (S.stock||[]).forEach((x,i)=>{const f=stockInfo(x);put('S'+(i+1),'stock',x.id,x.t,`[se va acabando: ${x.what||''}, dura ${x.days} días, quedan ${f.left}]`)});
   S.tx.slice().sort((a,b)=>b.d.localeCompare(a.d)).slice(0,40).forEach((x,i)=>put('G'+(i+1),'tx',x.id,x.t,'['+(x.m<0?'gasto':'ingreso')+' '+Math.abs(x.m)+' '+x.d+']'));
@@ -811,13 +837,15 @@ Acciones posibles (usa "" cuando no se dijo algo):
    ("antes" = días de anticipación si pide que le avise antes; "semanal" usa el día de "date")
 3. Gasto (gasté, pagué, me costó, compré por): {"type":"gasto","title":"en qué","amount":0,"category":"una de las categorías de gasto u \\"otros\\"","date":"YYYY-MM-DD","from":"banco|efectivo|propio|\\"\\""}
    ("from" solo si dice de dónde salió: con tarjeta/débito/transferencia = banco, en efectivo = efectivo, de mi plata/de lo mío = propio). Compras para las mascotas o "los chicos" = category "mascotas".
-4. Ingreso (me pagaron, cobré, recibí, me depositaron, este mes gané): {"type":"ingreso","title":"","amount":0,"date":"YYYY-MM-DD","to":"banco|efectivo|\\"\\""}
+4. Ingreso: dinero que YA le llegó y no es utilidad ni pago de una deuda (me pagaron la sesión de fotos y me depositaron, me cayó una transferencia de 80): {"type":"ingreso","title":"","amount":0,"date":"YYYY-MM-DD","to":"banco|efectivo|\\"\\""}
 21. Saldo exacto (tengo X en el banco, en efectivo tengo Y, me quedan Z para mis gastos): {"type":"saldo","bank":null,"cash":null,"own":null}  (número solo en lo que dijo; lo demás null)
 22. Separar dinero para sus gastos propios (separo 100 para mí): {"type":"separar","amount":0,"from":"banco|efectivo"}
 23. Pago fijo mensual (pago el arriendo de 300 cada 5, el internet se debita el 10 de mi tarjeta): {"type":"pago_fijo","title":"","amount":0,"day":1,"debit":false,"category":"servicios|suscripciones|otros|..."}  ("debit": true si dice que se debita/está anclado a la tarjeta o cuenta)
 24. Ya pagó un pago fijo de la lista (ya pagué el arriendo): {"type":"pagado","ref":"F1","from":"banco|efectivo|\\"\\""}
-26. Utilidad del negocio que le toca este mes, todavía por recibir (este mes me toca 2000 de utilidad, mi utilidad de diciembre es 1800, me avisaron que me corresponden 1500): {"type":"utilidad","amount":0,"month":"YYYY-MM"}  (month = mes del que habla; si no lo dice, el mes actual)
-27. Le entregaron una parte de la utilidad (ya me dieron 500 de la utilidad en efectivo, me transfirieron 300 de la utilidad, recibí 200 más de utilidad): {"type":"utilidad_abono","amount":0,"via":"efectivo|transferencia|depósito|cheque|otro","month":"YYYY-MM o \"\""}  (NO uses "ingreso" para esto; la app ya lo suma como ingreso)
+26. Lo que GANÓ este mes = utilidad del negocio, todavía por recibir, NO es dinero que ya tenga (gané 3608, este mes gané 3608, me toca 2000 de utilidad, mi utilidad de diciembre es 1800, me corresponden 1500): {"type":"utilidad","amount":0,"month":"YYYY-MM"}  (month = mes del que habla; si no lo dice, el mes actual)
+27. Le entregaron una parte de lo que ganó (ayer me dieron 1500 en efectivo, me transfirieron 300 de la utilidad, ya me pasaron 500): {"type":"utilidad_abono","amount":0,"via":"efectivo|transferencia|depósito|cheque|\\"\\"","month":"YYYY-MM o \\"\\""}  (NO uses "ingreso" ni "saldo" para esto; la app ya lo suma como ingreso. "via" "" si no dijo cómo: la app le pregunta)
+28. Alguien le debe dinero (Juan me debe 200, me deben 500 de la boda, le presté 50 a Pedro): {"type":"me_deben","who":"quién","amount":0,"title":"por qué o \\"\\""}
+29. Alguien le pagó parte o todo lo que le debía (Juan ya me pagó 100, Pedro me devolvió los 50): {"type":"cobro_abono","ref":"D1 o el nombre","amount":0,"to":"banco|efectivo|\\"\\""}
 25. Algo que se va acabando con el tiempo (compré el Avant de 4 kilos y dura 2 meses, compré gas, la funda de croquetas): {"type":"consumo","title":"producto y tamaño","what":"para qué (comida de los perros)","days":0,"estimate":false,"area":"mas|casa|..."}
    "days" = lo que dure. Si no lo dice, usa "Duraciones que ya te enseñó"; si tampoco está, estima algo razonable y pon "estimate":true. "Ya compré uno nuevo / compré otra funda" de algo de la lista = "consumo" con el mismo título (vuelve a llenarse). Si dice un precio, añade también un "gasto".
 5. Compras (comprar, hay que comprar, falta): {"type":"compra","items":["producto", "..."]}
@@ -854,6 +882,9 @@ Reglas:
 - "Crear / nuevo / agrega" + proyecto = "proyecto"; + apartado, sección, área o categoría = "apartado"; + mascota = "mascota"; + aviso = "aviso". En salud, finanzas, casa, etc. usa la acción que corresponda con esa área (una cita médica = tarea en salud, un pago = aviso en fin).
 - Si un apartado ya existe en Áreas, no lo vuelvas a crear.
 - "Necesito X": si X es un producto o cosa para comprar (necesito leche, necesito pilas) = "compra"; si es algo por hacer (necesito llamar al contador) = "tarea"; si es algo para recordar a una hora = "aviso".
+- Dinero: UNA cosa que pasó = UNA acción. Nunca registres el mismo dinero dos veces (no pongas "ingreso" + "saldo" + "utilidad_abono" por lo mismo). "Gané X" sin decir que ya se lo dieron = "utilidad", nunca "ingreso" ni "saldo". "Gané 3608 y ayer me dieron 1500 en efectivo" = "utilidad" 3608 + "utilidad_abono" 1500 efectivo, nada más.
+- Si no dijo si fue en efectivo o banco, deja "" en from/to/via: la app le pregunta.
+- "Me debe / me deben / le presté" = "me_deben". Si en la misma frase dice que le pagó una parte, agrega "cobro_abono" con el nombre en "ref".
 - Utilidad: "me toca / me corresponde / voy a recibir X de utilidad" = "utilidad". "Me dieron / me pasaron / me transfirieron / recibí X de la utilidad" = "utilidad_abono". Si en una frase dice las dos cosas, son dos acciones.
 - Nunca uses "borrar" si no pidió quitar algo.
 - No inventes cosas que no se dijeron.`}
@@ -864,7 +895,7 @@ async function askAssistant(text){try{const ac=new AbortController();const tm=se
   return {actions:Array.isArray(o.actions)?o.actions.slice(0,25):[],say:String(o.say||"")}}catch(_){return null}}
 window.__assist={assistPrompt,assistContext,askAssistant};
 const AREA_T=['tarea','aviso','idea','suelto','nota','proyecto'];
-const TYPE_N={utilidad:'Utilidad del mes',utilidad_abono:'Utilidad recibida',saldo:'Tu dinero',separar:'Separar',pago_fijo:'Pago fijo',pagado:'Pagado',consumo:'Se va acabando',apartado:'Apartado nuevo',medicina:'Medicamento',habito:'Hábito',borrar:'Borrar',completar:'Hecho',cambiar:'Cambiar',mascota:'Mascota',cuidado:'Cuidado',tarea:'Tarea',aviso:'Aviso',gasto:'Gasto',ingreso:'Ingreso',compra:'Compras',idea:'Idea',suelto:'Suelto',nota:'Nota',proyecto:'Proyecto',deporte:'Deporte',vencimiento:'Vencimiento'};
+const TYPE_N={me_deben:'Te deben',cobro_abono:'Te pagaron',utilidad:'Ganaste este mes',utilidad_abono:'Utilidad recibida',saldo:'Tu dinero',separar:'Separar',pago_fijo:'Pago fijo',pagado:'Pagado',consumo:'Se va acabando',apartado:'Apartado nuevo',medicina:'Medicamento',habito:'Hábito',borrar:'Borrar',completar:'Hecho',cambiar:'Cambiar',mascota:'Mascota',cuidado:'Cuidado',tarea:'Tarea',aviso:'Aviso',gasto:'Gasto',ingreso:'Ingreso',compra:'Compras',idea:'Idea',suelto:'Suelto',nota:'Nota',proyecto:'Proyecto',deporte:'Deporte',vencimiento:'Vencimiento'};
 const REP_N={diario:'todos los días',laborables:'de lunes a viernes',semanal:'cada semana',mensual:'cada mes'};
 const okD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'');const okH=h=>/^\d{1,2}:\d{2}$/.test(h||'');
 const areaKey=x=>{const n=norm(String(x||'').trim());if(!n)return'per';if(A[n])return n;const k=Object.keys(A).find(k=>norm(A[k].n)===n||norm(A[k].n).startsWith(n)||n.startsWith(norm(A[k].n)));return k||''};
@@ -874,25 +905,33 @@ const petsOf=n=>{const k=norm(String(n||'').trim());if(!k||/^(todos|todas|los ch
 const findPet=n=>{n=norm(String(n||'').trim());return n?S.pets.find(p=>norm(p.n)===n)||null:null};
 const refOf=r=>{r=String(r||'').trim();if(REF[r.toUpperCase()])return REF[r.toUpperCase()];const n=norm(r);if(!n)return null;const v=Object.values(REF);return v.find(x=>norm(x.t)===n)||v.find(x=>norm(x.t).includes(n)||n.includes(norm(x.t)))||null};
 const refsOf=a=>{const L=(Array.isArray(a.refs)?a.refs:[a.refs||a.ref||a.title]).map(refOf).filter(Boolean);const seen=new Set();return L.filter(x=>{const k=x.k+x.id;if(seen.has(k))return false;seen.add(k);return true})};
-const REFK={bill:'pago fijo',stock:'se va acabando',tx:'movimiento',habit:'hábito',med:'medicamento',task:'tarea',shop:'compras',inbox:'bandeja',alert:'aviso',note:'nota',proj:'proyecto',pet:'mascota',doc:'vencimiento'};
+const REFK={cobro:'te debe',bill:'pago fijo',stock:'se va acabando',tx:'movimiento',habit:'hábito',med:'medicamento',task:'tarea',shop:'compras',inbox:'bandeja',alert:'aviso',note:'nota',proj:'proyecto',pet:'mascota',doc:'vencimiento'};
 const refList=L=>L.map(x=>esc(x.t)+' <span class="meta">('+REFK[x.k]+')</span>').join(', ');
 const capS=x=>{x=String(x||'').trim();return x?x.charAt(0).toUpperCase()+x.slice(1):x};
+const MONEY_T={gasto:'from',ingreso:'to',utilidad_abono:'via',cobro_abono:'to'};
+const NEW_T=['apartado','mascota','proyecto','me_deben','pago_fijo','utilidad','habito','medicina','consumo','vencimiento'];
+const whereOf=a=>{const f=MONEY_T[a.type];if(!f)return'';const w=a[f]||a.from||a.to||'';const b=bucketOf(w);if(b)return b;if(a.type==='utilidad_abono'||a.type==='cobro_abono'){const v=viaOf(w);return w?viaBucket(v):''}return''};
 function sheetAssist(actions,say,txt){
-  AS={txt,say,A:actions.filter(a=>a&&a.type).map(a=>{a={...a,title:capS(a.title),on:a.type!=='question'};if(AREA_T.includes(a.type)){const k=areaKey(a.area);if(k)a.ak=k;else{a.ak='new';a.newName=capS(a.area)}}return a})};
+  const order=t=>['apartado','mascota','proyecto','me_deben','utilidad'].includes(t)?0:1;
+  AS={txt,say,A:actions.filter(a=>a&&a.type).sort((x,y)=>order(x.type)-order(y.type)).map(a=>{a={...a,title:capS(a.title),on:a.type!=='question'};if(MONEY_T[a.type])a.where=whereOf(a);if(AREA_T.includes(a.type)){const k=areaKey(a.area);if(k)a.ak=k;else{a.ak='new';a.newName=capS(a.area)}}return a})};
   showSheet(()=>({t:'Esto entendí',h:`<form id="fassist"><p class="meta" style="margin:0 2px 6px">“${esc(txt)}”</p>${say?`<p style="margin:0 2px 12px">${esc(say)}</p>`:''}<div id="al" style="display:grid;gap:10px"></div>
   <p class="meta" style="margin:12px 2px">Revisa y quita la marca a lo que no quieras. Nada se guarda hasta que confirmes.</p><button class="btn" id="ago">Confirmar y guardar</button></form>`}),true);
-  drawAssist();
+  AS.A.forEach(prepA);AS.A.forEach(a=>{if(a.err&&!a.need)a.on=false});drawAssist();
   const al=$('#al');
   al.addEventListener('change',e=>{const el=e.target,i=+el.closest('[data-i]').dataset.i,a=AS.A[i];if(el.dataset.f==='on')a.on=el.checked;else if(el.dataset.f==='ak')a.ak=el.value;else a[el.dataset.f]=el.value;drawAssist()})}
-function prepA(a){a.err='';const nm=a.ak==='new'?a.newName:(A[a.ak]||A.per).n,area=AREA_T.includes(a.type)?` · <span style="color:${a.ak==='new'?'var(--acc)':ar(a.ak).c}">${esc(nm)}</span>${a.ak==='new'?'<span class="newp">nueva</span>':''}`:'';
+const batchPets=()=>AS?AS.A.filter(x=>x.on&&x.type==='mascota'&&x.name).map(x=>({n:capS(x.name)})):[];
+const batchCob=w=>{if(!AS)return null;const n=norm(String(w||''));return n?AS.A.find(x=>x.on&&x.type==='me_deben'&&x.who&&(norm(x.who).includes(n)||n.includes(norm(x.who))))||null:null};
+function prepA(a){a.err='';a.need=false;const nm=a.ak==='new'?a.newName:(A[a.ak]||A.per).n,area=AREA_T.includes(a.type)?` · <span style="color:${a.ak==='new'?'var(--acc)':ar(a.ak).c}">${esc(nm)}</span>${a.ak==='new'?'<span class="newp">nueva</span>':''}`:'';
   const T=`<b>${TYPE_N[a.type]||a.type}</b>`;const amt=+String(a.amount||'').replace(',','.');
   switch(a.type){
   case'tarea':{const pj=findProj(a.project);a.desc=`${T} · ${esc(a.title)} · ${fd(okD(a.date)?a.date:day(0)).toLowerCase()}${okH(a.time)?' a las '+a.time+' (con aviso)':''}${a.project?' · 📁 '+esc(pj?pj.n:capS(a.project))+(pj?'':'<span class="newp">proyecto nuevo</span>'):''}${area}`;if(!a.title)a.err='Falta qué hacer';break}
-  case'mascota':a.desc=`${T} · ${esc(capS(a.name))}${a.species?' · '+esc(a.species):''}${a.description?' · '+esc(a.description):''}${findPet(a.name)?'<span class="err"> ya existe</span>':''}`;if(!a.name)a.err='Falta el nombre';break;
-  case'cuidado':{const ps=petsOf(a.pet);a.desc=`${T} · ${esc(a.title)} · ${ps.length?esc(ps.map(p=>p.n).join(', ')):esc(a.pet||'?')} · ${okD(a.date)?fd(a.date).toLowerCase():'sin fecha'}${okH(a.time)?' a las '+a.time:''}`;if(!ps.length)a.err=S.pets.length?'Esa mascota no está registrada':'Primero agrega a tus mascotas';else if(!okD(a.date))a.err='Falta la fecha';break}
+  case'mascota':a.desc=`${T} · ${esc(capS(a.name))}${a.species?' · '+esc(a.species):''}${a.description?' · '+esc(a.description):''}${findPet(a.name)?'<span class="err"> ya existe</span>':'<span class="newp">nueva</span>'}`;if(!a.name)a.err='Falta el nombre';break;
+  case'cuidado':{let ps=petsOf(a.pet);const bp=batchPets(),pk=norm(String(a.pet||''));if(/^(todos|todas|los chicos|chicos|all|both|ambos)$/.test(pk)||!pk)ps=ps.concat(bp);else if(!ps.length)ps=bp.filter(p=>norm(p.n)===pk);a.desc=`${T} · ${esc(a.title)} · ${ps.length?esc(ps.map(p=>p.n).join(', ')):esc(a.pet||'?')} · ${okD(a.date)?fd(a.date).toLowerCase():'sin fecha'}${okH(a.time)?' a las '+a.time:''}`;if(!ps.length)a.err=S.pets.length?'Esa mascota no está registrada':'Primero agrega a tus mascotas';else if(!okD(a.date))a.err='Falta la fecha';break}
   case'aviso':a.desc=`${T} · ${esc(a.title)} · ${a.repeat&&REP_N[a.repeat]?REP_N[a.repeat]:fd(okD(a.date)?a.date:day(0)).toLowerCase()} a las ${okH(a.time)?a.time:'09:00'}${+a.antes&&!a.repeat?` y ${a.antes} día${+a.antes>1?'s':''} antes`:''}${area}`;if(!a.title)a.err='Falta de qué avisarte';break;
-  case'gasto':a.desc=`${T} · ${money(amt||0)} · ${esc(a.title||'Gasto')} · ${esc(cap(S.budget[a.category]!==undefined?a.category:'otros'))}${bucketOf(a.from)?' · de '+bucketN[bucketOf(a.from)]:''}`;if(!(amt>0))a.err='Falta el monto';break;
-  case'ingreso':a.desc=`${T} · ${money(amt||0)} · ${esc(a.title||'Ingreso')}${bucketOf(a.to)?' · al '+bucketN[bucketOf(a.to)]:''}`;if(!(amt>0))a.err='Falta el monto';break;
+  case'me_deben':a.desc=`${T} · ${esc(capS(a.who)||'?')} te debe ${money(amt||0)}${a.title?' · '+esc(a.title):''}<span class="newp">nuevo</span>`;if(!a.who)a.err='Falta quién te debe';else if(!(amt>0))a.err='Falta el monto';break;
+  case'cobro_abono':{const r=refOf(a.ref),c=r&&r.k==='cobro'?(S.cobros||[]).find(x=>x.id===r.id):findCob(a.ref),bc=!c&&batchCob(a.ref);a._c=c;a._bc=bc;a.desc=`${T} · ${esc(c?c.who:bc?capS(bc.who):capS(a.ref)||'?')} · ${money(amt||0)}`;if(!c&&!bc)a.err='No encontré esa deuda en Te deben';else if(!(amt>0))a.err='Falta el monto';else if(!a.where){a.err='¿Lo tienes en efectivo o en el banco?';a.need=true}break}
+  case'gasto':a.desc=`${T} · ${money(amt||0)} · ${esc(a.title||'Gasto')} · ${esc(cap(S.budget[a.category]!==undefined?a.category:'otros'))}`;if(!(amt>0))a.err='Falta el monto';else if(!a.where){a.err='¿Lo pagaste en efectivo o con el banco?';a.need=true}break;
+  case'ingreso':a.desc=`${T} · ${money(amt||0)} · ${esc(a.title||'Ingreso')}`;if(!(amt>0))a.err='Falta el monto';else if(!a.where){a.err='¿Lo tienes en efectivo o en el banco?';a.need=true}break;
   case'compra':a.items=(Array.isArray(a.items)?a.items:String(a.items||a.title||'').split(/,|\sy\s/)).map(x=>capS(x)).filter(Boolean);a.desc=`${T} · ${esc(a.items.join(', '))}`;if(!a.items.length)a.err='Falta qué comprar';break;
   case'idea':case'suelto':a.desc=`${T} · ${esc(a.title)}${area}`;if(!a.title)a.err='Falta el texto';break;
   case'nota':a.desc=`${T} · ${esc(a.title||'Nota')}${a.body?' · '+esc(String(a.body).slice(0,60)):''}${area}`;break;
@@ -900,8 +939,8 @@ function prepA(a){a.err='';const nm=a.ak==='new'?a.newName:(A[a.ak]||A.per).n,ar
   case'deporte':a.desc=`${T} · ${esc(capS(a.activity)||'Sesión')}${+a.minutes?' · '+(+a.minutes)+' min':''} · ${fd(okD(a.date)?a.date:day(0)).toLowerCase()}`;break;
   case'vencimiento':a.desc=`${T} · ${esc(a.title)} · ${okD(a.date)?'vence el '+fdl(a.date):'sin fecha'}`;if(!a.title)a.err='Falta el documento';else if(!okD(a.date))a.err='Falta la fecha';break;
   case'saldo':{const h=v=>v!==null&&v!==undefined&&v!==''&&!isNaN(+v);const L=['bank','cash','own'].filter(k=>h(a[k])).map(k=>cap(bucketN[k])+' '+money(+a[k]));a.desc=`${T} · ${L.join(' · ')||'?'}`;if(!L.length)a.err='No entendí los montos';break}
-  case'utilidad':{const m=okMes(a.month)?a.month:mkey(),u=utilOf(m);a.desc=`${T} · ${MESL(m)} · te toca ${money(amt||0)}${u&&u.abonos.length?' · ya recibiste '+money(utilRec(u)):''}`;if(!(amt>0))a.err='Falta el monto';break}
-  case'utilidad_abono':{const m=utilMonth(a.month),u=utilOf(m),v=viaOf(a.via),left=u&&u.total?r2(utilPend(u)-(amt||0)):null;a.desc=`${T} · ${money(amt||0)} en ${v.toLowerCase()} · ${MESL(m)}${left!==null?' · quedarán '+money(Math.max(0,left))+' por recibir':''}`;if(!(amt>0))a.err='Falta el monto';break}
+  case'utilidad':{const m=okMes(a.month)?a.month:mkey(),u=utilOf(m);a.desc=`${T} · ${money(amt||0)} (${MESL(m).toLowerCase()}) · por recibir, no se suma a tu dinero${u&&u.abonos.length?' · ya te dieron '+money(utilRec(u)):''}`;if(!(amt>0))a.err='Falta el monto';break}
+  case'utilidad_abono':{const m=utilMonth(a.month),u=utilOf(m),v=viaOf(a.via);const bu=AS&&AS.A.find(x=>x.on&&x.type==='utilidad'&&(okMes(x.month)?x.month:mkey())===m),tot_=bu?+String(bu.amount||0).replace(',','.'):u?u.total:0,left=tot_?r2(tot_-utilRec(u)-(amt||0)):null;a.desc=`${T} · ${money(amt||0)} de lo que ganaste en ${MESL(m).toLowerCase()}${left!==null?' · quedarán '+money(Math.max(0,left))+' por recibir':''}`;if(!(amt>0))a.err='Falta el monto';else if(!a.where){a.err='¿Lo tienes en efectivo o en el banco?';a.need=true}break}
   case'separar':a.desc=`${T} · ${money(amt||0)} para ti${bucketOf(a.from)?' desde '+bucketN[bucketOf(a.from)]:''}`;if(!(amt>0))a.err='Falta el monto';break;
   case'pago_fijo':a.desc=`${T} · ${esc(capS(a.title))} · ${money(amt||0)} cada día ${+a.day||'?'}${a.debit?' · débito automático':''} (con aviso)`;if(!a.title)a.err='Falta qué pagas';else if(!(+a.day>=1&&+a.day<=31))a.err='Falta el día del mes';break;
   case'pagado':{const x=a._r=refOf(a.ref);a.desc=`${T} · ${x?esc(x.t):'?'}${bucketOf(a.from)?' desde '+bucketN[bucketOf(a.from)]:''}`;if(!x||x.k!=='bill')a.err='No encontré ese pago fijo';break}
@@ -918,6 +957,7 @@ function prepA(a){a.err='';const nm=a.ak==='new'?a.newName:(A[a.ak]||A.per).n,ar
 function drawAssist(){const al=$('#al');if(!al||!AS)return;AS.A.forEach(prepA);
   al.innerHTML=AS.A.map((a,i)=>`<div class="arow${a.on||a.info?'':' off'}" data-i="${i}"><div class="top">${a.info?'':`<input type="checkbox" data-f="on" ${a.on?'checked':''} aria-label="Incluir">`}<div style="flex:1;line-height:1.4">${a.desc}</div></div>
   ${a.on&&AREA_T.includes(a.type)?`<select class="in" data-f="ak" aria-label="Área">${a.newName?`<option value="new"${a.ak==='new'?' selected':''}>Nueva: ${esc(a.newName)}</option>`:''}${Object.entries(A).map(([k,x])=>`<option value="${k}"${a.ak===k?' selected':''}>${esc(x.n)}</option>`).join('')}</select>`:''}
+  ${a.on&&MONEY_T[a.type]?`<div class="seg wseg">${[['cash','Efectivo'],['bank','Banco']].map(([v,l])=>`<button type="button" data-where="${i}|${v}" class="${a.where===v?'on':''}">${l}</button>`).join('')}</div>`:''}
   ${a.on&&a.type==='vencimiento'&&!okD(a.date)?`<input class="in" type="date" data-f="date">`:''}
   ${a.err&&a.on?`<span class="err">${esc(a.err)}</span>`:''}</div>`).join('')||'<div class="arow">No entendí ningún cambio.</div>'}
 function assistSubmit(){if(!AS)return;AS.A.forEach(prepA);const go=AS.A.filter(a=>a.on&&!a.info);if(!go.length){toast('No hay cambios marcados');return}
@@ -931,7 +971,7 @@ function assistSubmit(){if(!AS)return;AS.A.forEach(prepA);const go=AS.A.filter(a
       else if(x.k==='proj'){S.projects=S.projects.filter(y=>y.id!==id);S.tasks.forEach(t=>{if(t.p===id)t.p=0})}
       else if(x.k==='pet')S.pets=S.pets.filter(y=>y.n!==id);else if(x.k==='doc')S.docs=S.docs.filter(y=>y.t+'|'+y.d!==id);else if(['tx','habit','med','bill','stock'].includes(x.k))itemDel(x.k,id)};
     const akOf=a=>{if(a.ak!=='new')return a.ak||'per';const ex=areaKey(a.newName);if(ex)return ex;if(newA[a.newName])return newA[a.newName];const k='x'+nid();S.areas[k]={n:a.newName,c:PAL[Object.keys(S.areas).length%PAL.length],i:'grid'};A[k]=S.areas[k];newA[a.newName]=k;made.push(a.newName);return k};
-    const LOGA={utilidad:()=>null,utilidad_abono:()=>null,gasto:a=>a.category==='mascotas'?'mas':'fin',ingreso:()=>'fin',saldo:()=>'fin',separar:()=>'fin',pago_fijo:()=>null,pagado:()=>null,compra:()=>'casa',mascota:()=>'mas',cuidado:()=>'mas',consumo:()=>null,deporte:()=>'dep',medicina:()=>'salud',habito:()=>'salud',vencimiento:()=>'per'};
+    const LOGA={me_deben:()=>null,cobro_abono:()=>null,utilidad:()=>null,utilidad_abono:()=>null,gasto:a=>a.category==='mascotas'?'mas':'fin',ingreso:()=>'fin',saldo:()=>'fin',separar:()=>'fin',pago_fijo:()=>null,pagado:()=>null,compra:()=>'casa',mascota:()=>'mas',cuidado:()=>'mas',consumo:()=>null,deporte:()=>'dep',medicina:()=>'salud',habito:()=>'salud',vencimiento:()=>'per'};
     for(const a of go){const la=LOGA[a.type]?LOGA[a.type](a):(AREA_T.includes(a.type)&&a.ak&&a.ak!=='new'?a.ak:null);if(la)logAdd(la,String(a.desc||'').replace(/<[^>]+>/g,'').replace(/&[a-z#0-9]+;/g,' ').replace(/\s+/g,' ').trim())}
     for(const a of go){n++;const d=okD(a.date)?a.date:day(0),amt=+String(a.amount||'').replace(',','.');
       if(a.type==='apartado'){if(!areaKey(a.title)||areaKey(a.title)==='per'){const k='x'+nid();S.areas[k]={n:capS(a.title),c:PAL[Object.keys(S.areas).length%PAL.length],i:I[a.icon]?a.icon:'grid'};A[k]=S.areas[k];newA[capS(a.title)]=k;made.push(capS(a.title))}continue}
@@ -953,7 +993,9 @@ function assistSubmit(){if(!AS)return;AS.A.forEach(prepA);const go=AS.A.filter(a
       if(a.type==='saldo'){for(const k of['bank','cash','own'])if(a[k]!==null&&a[k]!==undefined&&a[k]!==''&&!isNaN(+a[k]))setMoney(k,a[k],'Dijiste el saldo exacto');continue}
       if(a.type==='separar'){const b=bucketOf(a.from);moveMoney(b,-Math.abs(amt),'Separado para ti');mlogAdd('own','Separado'+(b?' desde '+bucketN[b]:''),Math.abs(amt));if(S.money.own===null||S.money.own===undefined||S.money.own==='')S.money.own=0;S.money.own=Math.round((+S.money.own+Math.abs(amt))*100)/100;S.money.at=day(0);continue}
       if(a.type==='utilidad'){setUtil(okMes(a.month)?a.month:mkey(),amt);continue}
-      if(a.type==='utilidad_abono'){addAbono(utilMonth(a.month),amt,a.via);continue}
+      if(a.type==='utilidad_abono'){addAbono(utilMonth(a.month),amt,a.via&&viaOf(a.via)!=='Otro'&&viaBucket(viaOf(a.via))===a.where?a.via:'',a.where);continue}
+      if(a.type==='me_deben'){a._made=addCobro(a.who,amt,a.title);continue}
+      if(a.type==='cobro_abono'){const c=a._c||(a._bc&&a._bc._made);if(c)cobAbono(c,amt,a.where);continue}
       if(a.type==='pago_fijo'){addBill(a);continue}
       if(a.type==='pagado'){const b=S.bills.find(y=>y.id===a._r.id);if(b)payBill(b,bucketOf(a.from));continue}
       if(a.type==='consumo'){addStock(a);continue}
@@ -962,8 +1004,8 @@ function assistSubmit(){if(!AS)return;AS.A.forEach(prepA);const go=AS.A.filter(a
         S.tasks.push({id:nid(),t:a.title,a:k,d,h,done:false,p:p?p.id:0});if(h)S.alerts.push({id:nid(),t:a.title,a:k,rep:'',d,dw:pd(d).getDay(),dm:pd(d).getDate(),h,on:true})}
       else if(a.type==='aviso'){const k=akOf(a),h=okH(a.time)?a.time.padStart(5,'0'):'09:00',rep=REP_N[a.repeat]?a.repeat:'';
         S.alerts.push({id:nid(),t:a.title,a:k,rep,d,dw:pd(d).getDay(),dm:pd(d).getDate(),h,antes:rep?0:Math.max(0,Math.min(30,+a.antes||0)),on:true});if(!rep)S.tasks.push({id:nid(),t:a.title,a:k,d,h,done:false,p:0})}
-      else if(a.type==='gasto'){S.tx.push({id:nid(),d,t:cap(a.title||'Gasto'),m:-Math.abs(amt),c:S.budget[a.category]!==undefined?a.category:'otros'});moveMoney(bucketOf(a.from),-Math.abs(amt),cap(a.title||'Gasto'))}
-      else if(a.type==='ingreso'){S.tx.push({id:nid(),d,t:cap(a.title||'Ingreso'),m:Math.abs(amt),c:'ingreso'});moveMoney(bucketOf(a.to),Math.abs(amt),cap(a.title||'Ingreso'))}
+      else if(a.type==='gasto'){S.tx.push({id:nid(),d,t:cap(a.title||'Gasto'),m:-Math.abs(amt),c:S.budget[a.category]!==undefined?a.category:'otros'});moveMoney(a.where||bucketOf(a.from),-Math.abs(amt),cap(a.title||'Gasto'))}
+      else if(a.type==='ingreso'){S.tx.push({id:nid(),d,t:cap(a.title||'Ingreso'),m:Math.abs(amt),c:'ingreso'});moveMoney(a.where||bucketOf(a.to),Math.abs(amt),cap(a.title||'Ingreso'))}
       else if(a.type==='compra')a.items.forEach(x=>S.shop.unshift({id:nid(),t:x,a:'casa'}));
       else if(a.type==='idea'||a.type==='suelto')S.inbox.unshift({id:nid(),t:a.title,k:a.type,a:akOf(a),d:day(0)});
       else if(a.type==='nota')S.notes.unshift({id:nid(),t:a.title||'Nota',a:akOf(a),d:day(0),b:String(a.body||'')});
@@ -1008,6 +1050,10 @@ if(d.itemdel){const[k,id]=d.itemdel.split('|');closeSheet();commit('Eliminado',(
 if(d.itemdone){const[k,id]=d.itemdone.split('|');closeSheet();commit(null,()=>{const x=itemOf(k,id);if(x)x.done=!x.done});return}
 if(d.bucket){showSheet(bucketSheet(d.bucket));return}
 if(d.util){const m=d.util,f=d.uf;showSheet(utilSheet(m));setTimeout(()=>{const e=$(f==='ab'||(utilOf(m)||{}).total?'#ua-v':'#ut-v');e&&e.focus()},320);return}
+if(d.where){const[i,v]=d.where.split('|');if(AS&&AS.A[+i]){AS.A[+i].where=v;drawAssist()}return}
+if(d.cob){showSheet(cobSheet(+d.cob));return}
+if(d.delcab){const[c,a]=d.delcab.split('|').map(Number);commit('Pago quitado',()=>cobDelAb(c,a));return}
+if(d.delcob){const id=+d.delcob;closeSheet();commit('Deuda eliminada',()=>{const c=(S.cobros||[]).find(x=>x.id===id);if(c){[...c.abonos].forEach(a=>cobDelAb(id,a.id));S.cobros=S.cobros.filter(x=>x!==c)}});return}
 if(d.delab){const[m,id]=d.delab.split('|');commit('Abono quitado',()=>delAbono(m,+id));return}
 if(d.delutil){const m=d.delutil;closeSheet();commit('Mes eliminado',()=>delUtil(m));return}
 if(d.billpay){const id=+d.billpay;commit('Pago marcado',()=>{const b=S.bills.find(x=>x.id===id);if(b)payBill(b)});return}
@@ -1033,8 +1079,9 @@ if(d.shopadd){const t=d.shopadd;commit('Añadido a compras',()=>S.shop.unshift({
 dev.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
 if(f.id==='fqa')saveQA();
 if(f.id==='fbucket'){const k=f.dataset.k,v=+String(fv('bk-v')).replace(',','.');if(String(fv('bk-v')).trim()===''||isNaN(v))return;commit('Saldo actualizado',()=>setMoney(k,v));showSheet(bucketSheet(k));return}
+if(f.id==='fcab'){const id=+f.dataset.id,v=+String(fv('ca-v')).replace(',','.');if(!(v>0))return;commit('Pago registrado',()=>{const c=(S.cobros||[]).find(x=>x.id===id);if(c)cobAbono(c,v,fv('ca-w'))});return}
 if(f.id==='futot'){const m=f.dataset.m,v=String(fv('ut-v')).trim();if(v===''||isNaN(+v.replace(',','.')))return;commit('Utilidad del mes guardada',()=>setUtil(m,v));return}
-if(f.id==='fuab'){const m=f.dataset.m,v=+String(fv('ua-v')).replace(',','.');if(!(v>0))return;commit('Abono registrado',()=>addAbono(m,v,fv('ua-w')));return}
+if(f.id==='fuab'){const m=f.dataset.m,v=+String(fv('ua-v')).replace(',','.');if(!(v>0))return;commit('Abono registrado',()=>addAbono(m,'',fv('ua-w')));return}
 if(f.id==='fitem'){const k=f.dataset.k,id=f.dataset.id,t=fv('i-t').trim();if(!t)return;const nd=$('#i-d')?fv('i-d'):'',nh=$('#i-h')?fv('i-h'):'',na=$('#i-a')?fv('i-a'):'';closeSheet();
   commit('Guardado',()=>{const x=itemOf(k,id);if(!x)return;
     if(k==='task'){const al=S.alerts.find(y=>!y.rep&&y.t===x.t&&y.d===x.d&&y.h===x.h);x.t=t;if(nd)x.d=nd;x.h=nh;if(na)x.a=na;
